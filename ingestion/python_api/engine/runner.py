@@ -59,7 +59,10 @@ def run_source(source: dict) -> dict:
     """
     sid = source["id"]
     creds = os.getenv("GOOGLE_SHEETS_CREDENTIALS") or os.getenv("GOOGLE_SHEETS_CREDENTIALS_LOCAL")
-    sheet_id = source["sheet_id"]
+    # Manifest values may reference env vars, e.g. "${SHEET_ID}" (repo is public).
+    sheet_id = os.path.expandvars(source["sheet_id"])
+    if "$" in sheet_id:
+        raise ValueError(f"Unresolved env var in sheet_id: {sheet_id}")
     sheet_name = source["sheet_name"]
 
     # Extract

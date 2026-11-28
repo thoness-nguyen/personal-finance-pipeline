@@ -150,17 +150,30 @@ Existing columns A–J keep their positions; new columns are appended so nothing
 | `Sinking_Funds` *(new)* | Lumpy known costs saved monthly | FUND, TARGET_AMOUNT, CURRENCY, FX_RATE, DUE_DATE, MONTHLY_CONTRIBUTION |
 | `Settings` *(new)* | Alert thresholds, bonus rule, digest time | KEY, VALUE |
 
-Initial values (from your answers and spending history):
+Initial values (from owner answers and spending history; base salary ≈ 38M from Oct 2026):
 
-- **Monthly_Plans:** FIXED_BUDGET 19,000,000 (range 18–20M), SAVINGS_TARGET = salary − fixed − sinking.
-- **Plan_Items** (starting envelopes, sum ≈ 18.2M):
+- **Family (Mom) envelope: 18–20M/month**, planned at 19M. Ad-hoc family spend beyond it is tagged `Family › Family extra` and alerted.
+- **Living envelopes** (sum ≈ 10.2M):
 
-  | Family | Food & Drinks | Housing & Bills | Entertainment | Transportation | Personal Care + Shopping | Dating | Misc |
-  |---|---|---|---|---|---|---|---|
-  | 8.0 | 3.5 | 2.5 | 1.5 | 0.7 | 1.0 | 0.5 | 0.5 |
+  | Food & Drinks | Housing & Bills | Entertainment | Transportation | Personal Care + Shopping | Dating | Misc |
+  |---|---|---|---|---|---|---|
+  | 3.5 | 2.5 | 1.5 | 0.7 | 1.0 | 0.5 | 0.5 |
+
+- **Monthly_Plans:** FIXED_BUDGET = Family + living ≈ 29.2M; SAVINGS_TARGET = base salary − fixed − sinking contributions.
+
+  | | Until Education fund is complete (~10 months) | After |
+  |---|---|---|
+  | Base salary | 38.2 | 38.2 |
+  | Family | 19.0 | 19.0 |
+  | Living | 10.2 | 10.2 |
+  | Education sinking | 7.5 | 0 |
+  | **Monthly saving** | **≈ 1.5 (4%)** | **≈ 9.0 (24%)** |
+
+  Saving from base salary is thin during the Education period, so the **bonus rule is the main savings engine** and `mart_alert_candidates` warns when any living envelope overruns. Levers: Family at the 18M lower bound (+1M/month); living cap at 9M (+1.2M/month).
 
 - **Sinking_Funds:** `Education – Degree`: 4 payments × 720 USD, one every 2.5 months → 2,880 USD, contribution 288 USD/month (≈ 7.5M VND at 26,000 VND/USD; FX_RATE editable).
 - **Settings:** `bonus_rule_pct = 50` (≥50% of any income above base salary goes to savings), `alert_pct = 80,100`, `digest_time = 21:30`.
+- **Investment account** `investment (Funds & Stocks)` is added to Accounts. Money moved there is a `transfer_out` with `TO_ACCOUNT = investment`, so it counts as **saving, not spending**. Fund/stock purchases inside it are not tracked (contributions only; market value out of scope for v2).
 - **Start-of-month transfer** (SC savings → ACB) is entered as one `transfer_out` row with `TO_ACCOUNT = expense (ACB)`. The bot sends a reminder on the 1st.
 
 ### 5.3 Apps Script (`apps_script/`, versioned in repo)
@@ -226,7 +239,7 @@ gs://<bucket>/legacy/expenses_raw.csv                                    # old f
 | `ops` | `pipeline_runs`, `alert_log` | finpipe |
 | `dev_*` / `ci_*` | per-developer and CI targets | dbt |
 
-Location must equal the existing bucket's location (load jobs require co-location). See open question Q1.
+Location: **`asia-southeast1`** for all datasets, matching the existing bucket `expense-data-lake-dev` (load jobs require co-location). The new snapshot layout lives under `raw/<tab>/dt=…/`; existing `raw/`, `processed/` and `archive/` objects move under `legacy/` once Phase 3 is verified.
 
 ### 7.2 dbt model graph
 
@@ -383,13 +396,15 @@ Known reconciliation items flagged for review: Oct 2025 "LOST (un-logical payshe
 | BigQuery ML | 10 GB CREATE MODEL processing | < 0.1 GB |
 | Cloud Run (job + bot service) | 180k vCPU-s, 360k GiB-s, 2M requests | ~3k vCPU-s |
 | Cloud Scheduler | 3 jobs | 2 (daily run, 1st-of-month reminder) |
-| Cloud Storage | 5 GB-month (US regions) | < 1 GB |
+| Cloud Storage | 5 GB-month free in US regions only; bucket is in Singapore at ~$0.02/GB-month | < 100 MB → ≈ $0.002/month (rounds to $0.00) |
 | Artifact Registry | 0.5 GB | 2 images, cleanup policy keeps last 3 |
 | Secret Manager | 6 active versions | 2 (Telegram token, webhook secret) |
 | Cloud Logging | 50 GB | negligible |
 | GitHub Actions | 2,000 min private / unlimited public | CI only |
 
 Guardrails: BigQuery custom quota 50 GB/day per project; dbt `maximum_bytes_billed`; Cloud Billing budget alert at $1; Artifact Registry cleanup policy.
+
+**Bootstrap (one-time, by the owner in Cloud Shell):** `infra/bootstrap.sh` enables APIs, creates the Terraform state bucket and the Workload Identity Federation pool bound to `thoness-nguyen/personal-finance-pipeline`. After that, all changes go through GitHub Actions. No one (including AI assistants) needs a stored key.
 
 **Terraform** (`infra/terraform`): bucket (versioning + lifecycle), datasets, service accounts + IAM, Artifact Registry, Cloud Run job/service, Scheduler, Secret Manager, Workload Identity Federation pool for GitHub, budget.
 
@@ -402,7 +417,11 @@ Guardrails: BigQuery custom quota 50 GB/day per project; dbt `maximum_bytes_bill
 | `sa-dashboard` (Streamlit) | BigQuery dataViewer on marts/ml, jobUser |
 | GitHub Actions (WIF, repo-scoped) | Artifact Registry writer, Cloud Run developer, BigQuery on `ci_*` |
 
-No JSON keys in GitHub secrets or in the repo. Bucket uniform access, public access prevention enforced. The bot ignores all chats except the owner's `chat_id`.
+No JSON keys in GitHub secrets or in the repo. **The repository is public**, so:
+- Sheet ID, bucket name, Telegram chat id and project id are GitHub Actions *variables* / Terraform `tfvars` (git-ignored), not hard-coded. `pipeline_manifest.json` now uses `${SHEET_ID}`.
+- No exported data, notebook outputs or screenshots with amounts are committed; CI fails if `*.csv`/`*.parquet` are added.
+- The sheet is shared only with the two service accounts, never "anyone with the link".
+- Public repo means unlimited free GitHub Actions minutes. Bucket uniform access, public access prevention enforced. The bot ignores all chats except the owner's `chat_id`.
 
 ## 12. CI/CD (GitHub Actions)
 
@@ -461,9 +480,13 @@ Each phase becomes a milestone on the GitHub Project board; table rows map to is
 | Telegram outage | Digest also written to `ops.alert_log`; visible on Ops page |
 | Category taxonomy changes | MASTERLIST `ACTIVE` flag; history keeps old names through SCD-1 mapping table |
 
-## 17. Open questions
+## 17. Resolved questions
 
-- **Q1.** Location of the existing bucket in project `budget-manage-1`. BigQuery datasets will be created in the same location (prefer a US region to stay within GCS free tier).
-- **Q2.** Is the repo public or private? (Affects GitHub Actions minutes; public is also better for showcase, but keep the sheet ID and personal data out of the repo.)
-- **Q3.** Confirm the reading of "18–20M fixed": total fixed monthly spending budget, *excluding* the Education sinking fund.
-- **Q4.** Should a separate investment account (stocks) be added to `Accounts`?
+| Question | Answer | Impact |
+|---|---|---|
+| Bucket location | `expense-data-lake-dev`, asia-southeast1 | BigQuery datasets in asia-southeast1 (§7.1); storage ≈ $0.002/month (§11) |
+| Repo visibility | Public | Config via variables, data hygiene rules (§11.1) |
+| "18–20M fixed" | Monthly amount for Mom (Family envelope) | Budget table (§5.2); saving thin during Education period |
+| Investment account | Exists, not tracked | New account; transfers count as saving (§5.2) |
+| Notification channel | Telegram (Messenger 24-hour window blocks scheduled alerts) | D6 |
+| GCP console access for assistants | Not needed | One-time Cloud Shell bootstrap + keyless CI (§11) |
