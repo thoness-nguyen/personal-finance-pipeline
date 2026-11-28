@@ -27,15 +27,24 @@ export function getConnection(): Promise<mysql.Connection> {
 export async function buildLookupMaps(conn: mysql.Connection): Promise<LookupMaps> {
   const [accounts]      = await conn.execute<any[]>("SELECT account_id, account_name FROM accounts");
   const [categories]    = await conn.execute<any[]>("SELECT category_id, category_name FROM categories");
-  const [subcategories] = await conn.execute<any[]>("SELECT subcategory_id, subcategory_name FROM subcategories");
+  // Subcategory names repeat across categories ("Others"), so key by (category, subcategory).
+  const [subcategories] = await conn.execute<any[]>(
+    `SELECT s.subcategory_id, s.subcategory_name, c.category_name
+     FROM subcategories s JOIN categories c ON s.category_id = c.category_id`
+  );
   const [plans]         = await conn.execute<any[]>("SELECT plan_id, plan_year, plan_month FROM monthly_plans");
 
   return {
     account:     Object.fromEntries(accounts.map(     (r: any) => [r.account_name.trim().toLowerCase(),     r.account_id])),
     category:    Object.fromEntries(categories.map(   (r: any) => [r.category_name.trim().toLowerCase(),    r.category_id])),
-    subcategory: Object.fromEntries(subcategories.map((r: any) => [r.subcategory_name.trim().toLowerCase(), r.subcategory_id])),
+    subcategory: Object.fromEntries(subcategories.map((r: any) => [pairKey(r.category_name, r.subcategory_name), r.subcategory_id])),
     plan:        Object.fromEntries(plans.map(        (r: any) => [`${r.plan_year}-${String(r.plan_month).padStart(2, "0")}`, r.plan_id])),
   };
+}
+
+/** Lookup key for a subcategory scoped to its parent category. */
+export function pairKey(category: any, subcategory: any): string {
+  return `${String(category ?? "").trim().toLowerCase()}|${String(subcategory ?? "").trim().toLowerCase()}`;
 }
 
 /** Case-insensitive name → id. Returns null and logs a warning if missing. */
@@ -44,7 +53,7 @@ export function resolve(
   key: string,
   context: string
 ): number | null {
-  if (!key || key.trim() === "") return null;
+  if (!key || key.trim() === "" || key.trim().endsWith("|")) return null;
   const result = map[key.trim().toLowerCase()];
   if (result === undefined) {
     console.warn(`[DbHelpers] WARNING: cannot resolve ${context}='${key}' — will insert NULL`);

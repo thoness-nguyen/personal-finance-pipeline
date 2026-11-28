@@ -399,7 +399,7 @@ SELECT category_id,
   s.name
 FROM categories,
   (
-    SELECT 'Gym Membership' name
+    SELECT 'Gym' name
     UNION ALL
     SELECT 'Haircut'
     UNION ALL
@@ -474,9 +474,9 @@ SELECT category_id,
   s.name
 FROM categories,
   (
-    SELECT 'Mom Allowance' name
+    SELECT 'Mom allowance' name
     UNION ALL
-    SELECT 'Family Extra'
+    SELECT 'Family extra'
     UNION ALL
     SELECT 'Others'
   ) s
@@ -493,9 +493,9 @@ SELECT category_id,
   s.name
 FROM categories,
   (
-    SELECT 'Lend to Friends' name
+    SELECT 'Lend out' name
     UNION ALL
-    SELECT 'Borrow from Others'
+    SELECT 'Borrow'
     UNION ALL
     SELECT 'Repay (Momo)'
     UNION ALL

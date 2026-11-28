@@ -1,0 +1,31 @@
+# Column docs and generic tests for mart models.
+version: 2
+
+models:
+  - name: mart_monthly_summary
+    description: "Monthly spend totals: total, fixed, extra and regretted."
+    columns:
+      - name: yr
+        tests: [not_null]
+      - name: mo
+        tests: [not_null]
+      - name: total_spend
+        tests: [not_null]
+
+  - name: mart_category_breakdown
+    description: "Spend per category/subcategory per month with share of month."
+    columns:
+      - name: yr
+        tests: [not_null]
+      - name: category_name
+        tests: [not_null]
+      - name: total_spend
+        tests: [not_null]
+
+  - name: mart_top_merchants
+    description: "Spend by subcategory (merchant proxy), ranked."
+    columns:
+      - name: merchant
+        tests: [not_null]
+      - name: total_spend
+        tests: [not_null]
