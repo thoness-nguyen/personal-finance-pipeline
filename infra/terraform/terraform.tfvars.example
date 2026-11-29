@@ -1,0 +1,6 @@
+# Copy to terraform.tfvars (git-ignored) and fill in.
+project_id  = "budget-manage-1"
+region      = "asia-southeast1"
+bucket_name = "expense-data-lake-dev"
+sheet_id    = "<your sheet id>"
+# billing_account_id = "XXXXXX-XXXXXX-XXXXXX"  # optional: $1 budget alert

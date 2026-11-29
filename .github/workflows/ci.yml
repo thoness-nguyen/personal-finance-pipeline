@@ -1,0 +1,71 @@
+# CI for the v2 pipeline: tests, Apps Script parity, Terraform checks, image build.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  finpipe:
+    name: finpipe tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: finpipe
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: python -m pytest -q
+
+  apps-script:
+    name: Apps Script parity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: node --test apps_script/test/parity.test.mjs
+
+  terraform:
+    name: Terraform fmt + validate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
+
+  image:
+    name: Build finpipe image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t finpipe:ci finpipe
+      - run: docker run --rm finpipe:ci --help
+
+  data-hygiene:
+    name: No data files in the repo
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fail on committed data exports
+        run: |
+          found=$(git ls-files '*.csv' '*.parquet' '*.xlsx' '*.xls' | grep -v '^apps_script/test/' || true)
+          if [ -n "$found" ]; then
+            echo "Data files must not be committed (public repo):"; echo "$found"; exit 1
+          fi

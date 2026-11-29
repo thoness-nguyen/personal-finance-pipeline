@@ -194,11 +194,17 @@ var MIG = (function () {
     return v;
   }
 
+  /** Rows whose only amount is 0 carry no money movement and are dropped. */
+  function isZeroAmount(r) {
+    var amounts = [r.amountIn, r.amountOut].filter(function (a) { return a !== null; });
+    return amounts.length > 0 && amounts.every(function (a) { return a === 0; });
+  }
+
   function migrateRows(values) {
     var header = values[0], out = [];
     for (var i = 1; i < values.length; i++) {
       var r = parseRow(i + 1, header, values[i] || []);
-      if (r) out.push(convert(r));
+      if (r && !isZeroAmount(r)) out.push(convert(r));
     }
     return out;
   }

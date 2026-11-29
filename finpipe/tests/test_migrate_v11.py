@@ -75,3 +75,7 @@ def test_sample_matches_expected():
     sample = json.loads((d / "v11_sample.json").read_text(encoding="utf-8"))
     expected = json.loads((d / "v11_expected.json").read_text(encoding="utf-8"))
     assert migrate(sample) == expected
+
+
+def test_zero_amount_rows_are_dropped():
+    assert migrate([H, ["10/6/2023", "Miscellaneous", "Others", "Income", "", "0"]]) == []

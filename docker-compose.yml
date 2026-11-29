@@ -1,5 +1,3 @@
-version: "3.9"
-
 # ─────────────────────────────────────────────────────────────────
 # Personal Finance Pipeline – Docker Compose
 # Orchestrates all services: python-api, nodejs-fallback, mysql, streamlit
@@ -81,3 +79,18 @@ services:
     depends_on:
       - mysql
     # TODO: add healthcheck once Streamlit app is implemented
+
+  # ── BATCH PIPELINE (v2) ───────────────────────────────────────
+  # Same image as the Cloud Run Job. Not started by `docker compose up`:
+  #   docker compose run --rm finpipe check     # validate the sheet, write nothing
+  #   docker compose run --rm finpipe run       # full run against GCP_PROJECT
+  # Credentials: GOOGLE_APPLICATION_CREDENTIALS in .env pointing to /app/credentials/<key>.json,
+  # or mount your gcloud ADC directory instead.
+  finpipe:
+    build:
+      context: ./finpipe
+    profiles: ["batch"]
+    env_file: .env
+    volumes:
+      - ./credentials:/app/credentials:ro
+    command: ["check"]

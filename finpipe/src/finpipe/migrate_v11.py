@@ -268,12 +268,18 @@ def convert(r: Row) -> Out:
     return o
 
 
+def is_zero_amount(r: Row) -> bool:
+    """Rows whose only amount is 0 carry no money movement and are dropped."""
+    amounts = [a for a in (r.amount_in, r.amount_out) if a is not None]
+    return bool(amounts) and all(a == 0 for a in amounts)
+
+
 def migrate(values: list[list[str]]) -> list[dict]:
     """values: the Ver1.1 tab as returned by the Sheets API (header first)."""
     header, *rows = values
     out = []
     for i, cells in enumerate(rows, start=2):
         r = parse_row(i, header, cells)
-        if r is not None:
+        if r is not None and not is_zero_amount(r):
             out.append(convert(r).values)
     return out

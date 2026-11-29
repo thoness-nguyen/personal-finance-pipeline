@@ -1,12 +1,25 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "finpipe"
 version = "0.1.0"
 description = "Personal finance batch pipeline: Google Sheets -> GCS snapshots -> BigQuery"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "google-auth==2.37.0",
+    "requests==2.32.3",
+    "google-cloud-storage==2.19.0",
+    "google-cloud-bigquery==3.27.0",
+    "pyarrow==18.1.0",
+]
+
+[project.scripts]
+finpipe = "finpipe.__main__:main"
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest==8.3.4"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

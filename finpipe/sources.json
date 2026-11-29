@@ -1,0 +1,13 @@
+{
+  "_comment": "Tabs extracted by finpipe. ${VAR} values come from the environment (the repo is public).",
+  "sheet_id": "${SHEET_ID}",
+  "sources": [
+    {"id": "masterlist",            "tab": "MASTERLIST",               "range": "A:B", "contract": "masterlist"},
+    {"id": "daily_expense",         "tab": "Daily_Expense_Ver1.2",     "range": "A:O", "contract": "expense"},
+    {"id": "daily_expense_v11_std", "tab": "Daily_Expense_Ver1.1_std", "range": "A:Q", "contract": "expense_migrated"},
+    {"id": "monthly_plans",         "tab": "Monthly_Plans",            "range": "A:E", "contract": "monthly_plans"},
+    {"id": "plan_items",            "tab": "Plan_Items",               "range": "A:E", "contract": "plan_items"},
+    {"id": "sinking_funds",         "tab": "Sinking_Funds",            "range": "A:K", "contract": "sinking_funds"},
+    {"id": "settings",              "tab": "Settings",                 "range": "A:C", "contract": "settings"}
+  ]
+}

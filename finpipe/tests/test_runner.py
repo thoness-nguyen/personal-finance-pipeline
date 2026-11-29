@@ -1,0 +1,80 @@
+import io
+from datetime import datetime, timezone
+
+import pyarrow.parquet as pq
+
+from finpipe.config import Settings, Source
+from finpipe.runner import exit_code, run
+
+H = ["DATE", "ACCOUNT", "TRANSACTION_TYPE", "SPENDING_TYPE", "CATEGORY", "SUB_CATEGORY", "AMOUNT",
+     "TYPE_PAYMENT", "NOTE", "REGRETTED", "TXN_ID", "TO_ACCOUNT", "COUNTERPARTY", "ENTRY_SOURCE", "UPDATED_AT"]
+GOOD = [46143, "expense (ACB)", "expense", "fixed", "Food & Drinks", "Daily meals", 61000, "bank_transfer",
+        "", False, "T1"]
+
+
+class FakeCloud:
+    def __init__(self):
+        self.files, self.loads, self.runs = {}, [], []
+
+    def upload(self, name, data):
+        self.files[name] = data
+        return f"gs://bucket/{name}"
+
+    def load_partition(self, uri, dataset, table, snapshot_date):
+        self.loads.append((dataset, table, snapshot_date))
+        data = self.files[uri.removeprefix("gs://bucket/")]
+        return pq.read_table(io.BytesIO(data)).num_rows
+
+    def append_runs(self, rows):
+        self.runs += rows
+
+
+SETTINGS = Settings("sheet", "proj", "bucket", "asia-southeast1", (
+    Source("masterlist", "MASTERLIST", "A:B", "masterlist"),
+    Source("daily_expense", "Daily_Expense_Ver1.2", "A:O", "expense"),
+    Source("settings", "Settings", "A:C", "settings"),
+))
+NOW = datetime(2026, 11, 29, 15, 0, tzinfo=timezone.utc)  # 22:00 ICT
+
+
+def fetch_with(expense_rows, settings_rows=None):
+    def fetch(sheet_id, ranges):
+        return {
+            "'MASTERLIST'!A:B": [["Category", "Subcategories"], ["Food & Drinks", "Daily meals"]],
+            "'Daily_Expense_Ver1.2'!A:O": [H, *expense_rows],
+            "'Settings'!A:C": settings_rows if settings_rows is not None else [["KEY", "VALUE", "NOTE"], ["a", 1, ""]],
+        }
+    return fetch
+
+
+def test_happy_path_writes_snapshots_partitions_and_run_log():
+    cloud = FakeCloud()
+    out = run(SETTINGS, fetch_with([GOOD, [""] * 4 + ["Food & Drinks"]]), cloud, now=NOW)
+    assert exit_code(out) == 0
+    names = sorted(cloud.files)
+    assert "raw/daily_expense/dt=2026-11-29/run_id=20261129T150000Z/typed.parquet" in names
+    assert "raw/daily_expense/dt=2026-11-29/run_id=20261129T150000Z/_manifest.json" in names
+    assert ("raw", "daily_expense", NOW.date()) in cloud.loads
+    assert ("raw", "validation_issues", NOW.date()) in cloud.loads
+    exp = next(o for o in out if o.source == "daily_expense")
+    assert (exp.rows_extracted, exp.rows_loaded, exp.rows_rejected) == (2, 1, 0)
+    assert {r["source"] for r in cloud.runs} == {"masterlist", "daily_expense", "settings"}
+    typed = pq.read_table(io.BytesIO(cloud.files[
+        "raw/daily_expense/dt=2026-11-29/run_id=20261129T150000Z/typed.parquet"]))
+    assert typed.column("amount").to_pylist() == [61000]
+    assert str(typed.schema.field("date").type) == "date32[day]"
+
+
+def test_one_failing_source_does_not_stop_the_others():
+    cloud = FakeCloud()
+    out = run(SETTINGS, fetch_with([GOOD], settings_rows=[["WRONG"]]), cloud, now=NOW)
+    status = {o.source: o.status for o in out}
+    assert status == {"masterlist": "ok", "daily_expense": "ok", "settings": "failed"}
+    assert exit_code(out) == 1
+
+
+def test_too_many_rejects_fails_the_source():
+    bad = [GOOD[:6] + [0] + GOOD[7:10] + [f"T{i}"] for i in range(5)]
+    out = run(SETTINGS, fetch_with([GOOD] + bad), FakeCloud(), now=NOW)
+    exp = next(o for o in out if o.source == "daily_expense")
+    assert exp.status == "failed" and "rejected" in exp.error

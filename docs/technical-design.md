@@ -49,7 +49,7 @@ Data analysis of Oct 2023 – Nov 2026 (≈2,500 rows, both sheet versions) show
 | D6 | **Telegram** for entry + alerts | Messenger, WhatsApp, Teams, Zalo | Messenger needs FB Page + Meta app and only allows bot-initiated messages within 24h of your last message, so scheduled alerts break. WhatsApp Cloud API charges business-initiated messages. Zalo ZNS is paid. Telegram: free, no review, unlimited bot messages |
 | D7 | **Cloud Run Job + Cloud Scheduler** for runtime; **GitHub Actions** for CI/CD | GH Actions cron | Scheduler fires on time (GH cron can be delayed/skipped, and auto-disables after 60 days of inactivity), uses keyless service identity, all within free tier |
 | D8 | **MASTERLIST tab** is the only category source | `init.sql` seeds | Eliminates drift (e.g. `Gym` vs `Gym Membership`, `Lend out` vs `Lend to Friends`) |
-| D9 | Business rules in **dbt SQL**, validation in **Python (pandera)** | Rules in loader code | Rules are testable, documented and visible in lineage |
+| D9 | Business rules in **dbt SQL**, validation in **plain Python contracts** (`finpipe/contracts.py`) | pandera; rules in loader code | Rules are testable, documented and visible in lineage |
 | D10 | **Terraform** for GCP resources | Click-ops | Reproducible, reviewable, portfolio value |
 
 ## 4. Architecture
@@ -210,21 +210,25 @@ finpipe alerts --digest
 - Tabs are declared in `pipeline_manifest.yaml` (successor of `pipeline_manifest.json`): tab name, contract, target table.
 
 ### 6.2 Validate (data contracts)
-- `pandera` schema per tab, implementing §5.1 rules.
+- One contract per tab in `finpipe/contracts.py`, implementing §5.1 rules. Severity `error` rejects the row (bad date, amount ≤ 0, unknown account or type, duplicate `TXN_ID`); severity `warn` loads the row and reports it (cross-field rules, category not in MASTERLIST, "Others" without a note).
+- Rows that are blank in every key column (template rows) are skipped, not reported.
 - Rows failing a rule are **not dropped silently**: they go to `raw.<tab>_rejects` with `rule`, `row_number`, `txn_id`, and are reported in Telegram.
 - Hard failures (missing header, >20% rejects) abort the run.
 
 ### 6.3 Snapshot to GCS (immutable)
 ```
-gs://<bucket>/raw/daily_expense/dt=2026-11-28/run_id=20261128T150002Z/data.parquet
-gs://<bucket>/raw/daily_expense/dt=2026-11-28/run_id=…/_manifest.json   # row counts, sha256, schema version
+gs://<bucket>/raw/daily_expense/dt=2026-11-28/run_id=20261128T150002Z/extract.parquet  # cells as returned by the API
+gs://<bucket>/raw/daily_expense/dt=2026-11-28/run_id=…/typed.parquet     # rows that passed the contract
+gs://<bucket>/raw/daily_expense/dt=2026-11-28/run_id=…/_manifest.json    # row counts, sha256, schema
+gs://<bucket>/raw/_validation_issues/dt=…/run_id=…/issues.parquet
 gs://<bucket>/raw/masterlist/dt=…/…
 gs://<bucket>/legacy/expenses_raw.csv                                    # old files, read-only
 ```
 - Object versioning on; lifecycle: Nearline after 90 days is unnecessary at this size, so just delete snapshots older than 400 days, keeping the 1st of each month forever.
 
 ### 6.4 Load to BigQuery
-- Load job (Parquet) into `raw.daily_expense` partitioned by `snapshot_date`, `WRITE_APPEND`. Each run is one new partition.
+- Load job (Parquet) into `raw.<source>` partitioned by `snapshot_date`, replacing that day's partition (`table$YYYYMMDD`, `WRITE_TRUNCATE`). Each day keeps its latest run; earlier days are history.
+- Issues go to `raw.validation_issues` the same way; the run log is appended to `ops.pipeline_runs`.
 - Load jobs are free in BigQuery.
 
 ## 7. Warehouse — BigQuery
@@ -432,9 +436,9 @@ No JSON keys in GitHub secrets or in the repo. **The repository is public**, so:
 
 | Workflow | Trigger | Steps |
 |---|---|---|
-| `ci.yml` | PR | ruff + mypy + pytest (finpipe); eslint + vitest (finbot); `dbt build --target ci` on fixture seeds in `ci_<pr>` dataset, dropped after; terraform fmt/validate/plan |
-| `deploy.yml` | push to main | build & push images → deploy Cloud Run job/service → `dbt build --target prod` |
-| `terraform.yml` | manual | `terraform apply` with approval environment |
+| `ci.yml` | PR, push to main | pytest (finpipe); Apps Script parity test; terraform fmt/validate; image build; no data files committed. Later: finbot tests, `dbt build --target ci` |
+| `deploy_finpipe.yml` | push to main (finpipe/**), manual | WIF auth → build & push image → update Cloud Run Job → optional run |
+| — | — | Terraform is applied by the owner from Cloud Shell (`infra/bootstrap.sh`); CI only runs `fmt`/`validate`, so the deployer identity never needs IAM-admin rights |
 
 Retired: `etl_pipeline.yml` (cron moves to Cloud Scheduler), `dbt_run.yml` (folded into CI/deploy), `deploy_streamlit.yml` stub, `sync_local.ps1`.
 
@@ -464,9 +468,9 @@ docker-compose.yml        local dev: finpipe, finbot, streamlit against dev_* da
 
 | Phase | Deliverables | Done when |
 |---|---|---|
-| **0. Stabilize current stack** | Fix regret column, subcategory lookup by (category, sub), dbt test yml, align seed names with MASTERLIST | Current pipeline loads correct data |
-| **1. Sheet v1.3** | Apps Script (TXN_ID, UPDATED_AT, dropdown), new columns, config tabs, backfill IDs, `Ver1.1_std` tab | Every row has TXN_ID; you approve the migrated tab |
-| **2. Platform** | Terraform, WIF, finpipe extract → contracts → GCS snapshots → BQ raw | Daily snapshot partitions land in BQ from Cloud Run |
+| **0. Stabilize current stack** ✅ | Fix regret column, subcategory lookup by (category, sub), dbt test yml, align seed names with MASTERLIST | Current pipeline loads correct data |
+| **1. Sheet v1.3** ✅ | Apps Script (TXN_ID, UPDATED_AT, dropdown), new columns, config tabs, backfill IDs, `Ver1.1_std` tab | Every row has TXN_ID; you approve the migrated tab |
+| **2. Platform** ✅ code | Terraform, WIF, finpipe extract → contracts → GCS snapshots → BQ raw (`infra/README.md`) | Daily snapshot partitions land in BQ from Cloud Run |
 | **3. Models** | dbt-bigquery staging/core/marts, tests, CI dataset | Budget vs actual matches a manual check for Oct + Nov 2026 |
 | **4. Control** | finbot (entry + commands), alerts engine, digest | 1 week of digests received; entry via Telegram works |
 | **5. Dashboards** | Looker Studio v2 pages, Streamlit on BQ | Old report retired |

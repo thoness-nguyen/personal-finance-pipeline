@@ -39,10 +39,10 @@
   "AMOUNT": 35000,
   "NOTE": "",
   "REGRETTED": false,
-  "TXN_ID": "M2023100200004",
+  "TXN_ID": "M2023100200005",
   "ENTRY_SOURCE": "migration",
   "NEEDS_REVIEW": false,
-  "MIGRATION_NOTE": "Ver1.1 row 4: Entertainment > Drinks | Monthly Expense | out"
+  "MIGRATION_NOTE": "Ver1.1 row 5: Entertainment > Drinks | Monthly Expense | out"
  },
  {
   "TRANSACTION_TYPE": "expense",
@@ -54,10 +54,10 @@
   "AMOUNT": 120000,
   "NOTE": "",
   "REGRETTED": true,
-  "TXN_ID": "M2023100300005",
+  "TXN_ID": "M2023100300006",
   "ENTRY_SOURCE": "migration",
   "NEEDS_REVIEW": false,
-  "MIGRATION_NOTE": "Ver1.1 row 5: Entertainment > wasteful | Extra F Save | out"
+  "MIGRATION_NOTE": "Ver1.1 row 6: Entertainment > wasteful | Extra F Save | out"
  },
  {
   "TRANSACTION_TYPE": "refund",
@@ -68,10 +68,10 @@
   "AMOUNT": 4000000,
   "NOTE": "Rental from flatmate",
   "REGRETTED": false,
-  "TXN_ID": "M2023110100006",
+  "TXN_ID": "M2023110100007",
   "ENTRY_SOURCE": "migration",
   "NEEDS_REVIEW": true,
-  "MIGRATION_NOTE": "Ver1.1 row 6: Household Expenses > Rent/Mortgage | Others | in | TYPE_PAYMENT was 'Others'"
+  "MIGRATION_NOTE": "Ver1.1 row 7: Household Expenses > Rent/Mortgage | Others | in | TYPE_PAYMENT was 'Others'"
  },
  {
   "TRANSACTION_TYPE": "credit_purchase",
@@ -84,10 +84,10 @@
   "AMOUNT": 12000000,
   "NOTE": "Laptop",
   "REGRETTED": false,
-  "TXN_ID": "M2023111700007",
+  "TXN_ID": "M2023111700008",
   "ENTRY_SOURCE": "migration",
   "NEEDS_REVIEW": true,
-  "MIGRATION_NOTE": "Ver1.1 row 7: Personal Care > Others | Credit | out | before SC card: likely Cake credit"
+  "MIGRATION_NOTE": "Ver1.1 row 8: Personal Care > Others | Credit | out | before SC card: likely Cake credit"
  },
  {
   "TRANSACTION_TYPE": "loan_given",
@@ -99,10 +99,10 @@
   "AMOUNT": 700000,
   "NOTE": "Cho a3 muon",
   "REGRETTED": false,
-  "TXN_ID": "M2024082300008",
+  "TXN_ID": "M2024082300009",
   "ENTRY_SOURCE": "migration",
   "NEEDS_REVIEW": false,
-  "MIGRATION_NOTE": "Ver1.1 row 8: Lend money > Borrow From | Income | out"
+  "MIGRATION_NOTE": "Ver1.1 row 9: Lend money > Borrow From | Income | out"
  },
  {
   "TRANSACTION_TYPE": "loan_repayment_in",
@@ -114,10 +114,10 @@
   "AMOUNT": 500000,
   "NOTE": "A3 tra no",
   "REGRETTED": false,
-  "TXN_ID": "M2024091100009",
+  "TXN_ID": "M2024091100010",
   "ENTRY_SOURCE": "migration",
   "NEEDS_REVIEW": false,
-  "MIGRATION_NOTE": "Ver1.1 row 9: Lend money > Pay For | Income | in"
+  "MIGRATION_NOTE": "Ver1.1 row 10: Lend money > Pay For | Income | in"
  },
  {
   "TRANSACTION_TYPE": "credit_payment",
@@ -129,10 +129,10 @@
   "AMOUNT": 557000,
   "NOTE": "Credit Card SCB",
   "REGRETTED": false,
-  "TXN_ID": "M2024090100010",
+  "TXN_ID": "M2024090100011",
   "ENTRY_SOURCE": "migration",
   "NEEDS_REVIEW": false,
-  "MIGRATION_NOTE": "Ver1.1 row 10: Debt Payments > Paid Back (Momo, Bank) | Income | out"
+  "MIGRATION_NOTE": "Ver1.1 row 11: Debt Payments > Paid Back (Momo, Bank) | Income | out"
  },
  {
   "TRANSACTION_TYPE": "loan_repayment_out",
@@ -145,10 +145,10 @@
   "AMOUNT": 528000,
   "NOTE": "",
   "REGRETTED": false,
-  "TXN_ID": "M2024100100011",
+  "TXN_ID": "M2024100100012",
   "ENTRY_SOURCE": "migration",
   "NEEDS_REVIEW": true,
-  "MIGRATION_NOTE": "Ver1.1 row 11: Debt Payments > Paid Back (Momo, Bank) | Income | out | assumed Momo pay-later repayment"
+  "MIGRATION_NOTE": "Ver1.1 row 12: Debt Payments > Paid Back (Momo, Bank) | Income | out | assumed Momo pay-later repayment"
  },
  {
   "TRANSACTION_TYPE": "transfer_out",
@@ -160,10 +160,10 @@
   "AMOUNT": 1000000,
   "NOTE": "Mutal Funds",
   "REGRETTED": false,
-  "TXN_ID": "M2024090700012",
+  "TXN_ID": "M2024090700013",
   "ENTRY_SOURCE": "migration",
   "NEEDS_REVIEW": false,
-  "MIGRATION_NOTE": "Ver1.1 row 12: Savings & Investing > Stocks | Income | out"
+  "MIGRATION_NOTE": "Ver1.1 row 13: Savings & Investing > Stocks | Income | out"
  },
  {
   "TRANSACTION_TYPE": "expense",
@@ -175,10 +175,10 @@
   "AMOUNT": 800000,
   "NOTE": "Trek trip",
   "REGRETTED": false,
-  "TXN_ID": "M2025021200013",
+  "TXN_ID": "M2025021200014",
   "ENTRY_SOURCE": "migration",
   "NEEDS_REVIEW": true,
-  "MIGRATION_NOTE": "Ver1.1 row 13: Savings & Investing > Others | Monthly Expense | out | was under Savings & Investing"
+  "MIGRATION_NOTE": "Ver1.1 row 14: Savings & Investing > Others | Monthly Expense | out | was under Savings & Investing"
  },
  {
   "TRANSACTION_TYPE": "income",
@@ -189,10 +189,10 @@
   "AMOUNT": 35000,
   "NOTE": "Me cho",
   "REGRETTED": false,
-  "TXN_ID": "M2024110300014",
+  "TXN_ID": "M2024110300015",
   "ENTRY_SOURCE": "migration",
   "NEEDS_REVIEW": false,
-  "MIGRATION_NOTE": "Ver1.1 row 14: Miscellaneous > Others | Income | in"
+  "MIGRATION_NOTE": "Ver1.1 row 15: Miscellaneous > Others | Income | in"
  },
  {
   "TRANSACTION_TYPE": "credit_purchase",
@@ -205,10 +205,10 @@
   "AMOUNT": 12932926,
   "NOTE": "Use Credit card",
   "REGRETTED": false,
-  "TXN_ID": "M2026010600015",
+  "TXN_ID": "M2026010600016",
   "ENTRY_SOURCE": "migration",
   "NEEDS_REVIEW": false,
-  "MIGRATION_NOTE": "Ver1.1 row 15: Education > Computer Science Degree | Credit | out"
+  "MIGRATION_NOTE": "Ver1.1 row 16: Education > Computer Science Degree | Credit | out"
  },
  {
   "TRANSACTION_TYPE": "credit_payment",
@@ -220,10 +220,10 @@
   "AMOUNT": 4000000,
   "NOTE": "Pay for Credit card",
   "REGRETTED": false,
-  "TXN_ID": "M2026020200016",
+  "TXN_ID": "M2026020200017",
   "ENTRY_SOURCE": "migration",
   "NEEDS_REVIEW": false,
-  "MIGRATION_NOTE": "Ver1.1 row 16: Debt Payments > Computer Science Degree | Extra F Save | out"
+  "MIGRATION_NOTE": "Ver1.1 row 17: Debt Payments > Computer Science Degree | Extra F Save | out"
  },
  {
   "TRANSACTION_TYPE": "refund",
@@ -234,10 +234,10 @@
   "AMOUNT": 5231995,
   "NOTE": "Reimbursement From Company",
   "REGRETTED": false,
-  "TXN_ID": "M2025113000017",
+  "TXN_ID": "M2025113000018",
   "ENTRY_SOURCE": "migration",
   "NEEDS_REVIEW": true,
-  "MIGRATION_NOTE": "Ver1.1 row 17: Debt Payments > Courses/Workshops | Extra F Save | out | recorded as outflow; note says company reimbursement"
+  "MIGRATION_NOTE": "Ver1.1 row 18: Debt Payments > Courses/Workshops | Extra F Save | out | recorded as outflow; note says company reimbursement"
  },
  {
   "TRANSACTION_TYPE": "loan_given",
@@ -249,9 +249,9 @@
   "AMOUNT": 500000,
   "NOTE": "Tour PT: cho GHUY muon",
   "REGRETTED": false,
-  "TXN_ID": "M2024083000018",
+  "TXN_ID": "M2024083000019",
   "ENTRY_SOURCE": "migration",
   "NEEDS_REVIEW": false,
-  "MIGRATION_NOTE": "Ver1.1 row 18: Lend money > Borrow From | Income | out"
+  "MIGRATION_NOTE": "Ver1.1 row 19: Lend money > Borrow From | Income | out"
  }
 ]
