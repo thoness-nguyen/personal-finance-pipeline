@@ -105,7 +105,12 @@ def main(argv=None) -> int:
             failures += severe
 
     for check in args.check:
-        ok = con.execute(check).fetchone()[0]
+        try:
+            ok = con.execute(check).fetchone()[0]
+        except Exception as exc:
+            print(f"CHECK ERROR {check}: {exc}")
+            failures += 1
+            continue
         print(f"CHECK {'ok  ' if ok else 'FAIL'} {check}")
         failures += not ok
     print(f"models: {models}, tests: {tests}, failures: {failures}")

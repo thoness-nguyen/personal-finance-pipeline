@@ -472,8 +472,8 @@ docker-compose.yml        local dev: finpipe, finbot, streamlit against dev_* da
 | **1. Sheet v1.3** ✅ | Apps Script (TXN_ID, UPDATED_AT, dropdown), new columns, config tabs, backfill IDs, `Ver1.1_std` tab | Every row has TXN_ID; you approve the migrated tab |
 | **2. Platform** ✅ | Terraform, WIF, finpipe extract → contracts → GCS snapshots → BQ raw (`infra/README.md`) | Daily snapshot partitions land in BQ from Cloud Run |
 | **3. Models** ✅ | dbt-bigquery staging/core/marts run by the nightly job; CI runs every model and test on DuckDB with a synthetic fixture (`transformation/dbt/README.md`) | Budget vs actual matches a manual check for Oct + Nov 2026 |
-| **4. Control** ✅ code | finbot (entry + commands, `finbot/README.md`), alerts engine in finpipe, digest after each nightly run, `infra/setup_telegram.sh` | 1 week of digests received; entry via Telegram works |
-| **5. Dashboards** | Looker Studio v2 pages, Streamlit on BQ | Old report retired |
+| **4. Control** ✅ | finbot (entry + commands, `finbot/README.md`), alerts engine in finpipe, digest after each nightly run, `infra/setup_telegram.sh` | 1 week of digests received; entry via Telegram works |
+| **5. Dashboards** ✅ code | `rpt_*` reporting tables (one per page) and the build guide `docs/looker-studio-v2.md`; Streamlit on BQ later | Old report retired |
 | **6. Prediction** | BQML forecast + anomalies + advice rules | Forecast page live; monthly advice message |
 | **7. Clean-up** | Remove MySQL/FastAPI/legacy workflows, README rewrite, ADRs | Repo reflects this design |
 
