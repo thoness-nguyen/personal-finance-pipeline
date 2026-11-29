@@ -4,11 +4,14 @@ from __future__ import annotations
 
 from datetime import date
 
+# Must match ops.pipeline_runs in infra/terraform/bigquery.tf (tests/test_load.py checks it).
 RUNS_SCHEMA = [
-    ("run_id", "STRING"), ("started_at", "TIMESTAMP"), ("finished_at", "TIMESTAMP"),
-    ("snapshot_date", "DATE"), ("status", "STRING"), ("source", "STRING"),
-    ("rows_extracted", "INT64"), ("rows_loaded", "INT64"), ("rows_rejected", "INT64"),
-    ("warnings", "INT64"), ("error", "STRING"), ("git_sha", "STRING"),
+    ("run_id", "STRING", "REQUIRED"), ("started_at", "TIMESTAMP", "NULLABLE"),
+    ("finished_at", "TIMESTAMP", "NULLABLE"), ("snapshot_date", "DATE", "NULLABLE"),
+    ("status", "STRING", "NULLABLE"), ("source", "STRING", "NULLABLE"),
+    ("rows_extracted", "INT64", "NULLABLE"), ("rows_loaded", "INT64", "NULLABLE"),
+    ("rows_rejected", "INT64", "NULLABLE"), ("warnings", "INT64", "NULLABLE"),
+    ("error", "STRING", "NULLABLE"), ("git_sha", "STRING", "NULLABLE"),
 ]
 
 
@@ -45,7 +48,7 @@ class Cloud:
     def append_runs(self, rows: list[dict]) -> None:
         bq = self._bq_mod
         job = self.bq.load_table_from_json(rows, f"{self.project}.ops.pipeline_runs", job_config=bq.LoadJobConfig(
-            schema=[bq.SchemaField(n, t) for n, t in RUNS_SCHEMA],
+            schema=[bq.SchemaField(n, t, mode=m) for n, t, m in RUNS_SCHEMA],
             write_disposition=bq.WriteDisposition.WRITE_APPEND,
         ))
         job.result()
