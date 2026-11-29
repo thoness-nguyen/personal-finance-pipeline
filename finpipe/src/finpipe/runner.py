@@ -41,8 +41,9 @@ def new_run_id(now: datetime | None = None) -> str:
 
 
 def run(settings: Settings, fetch, cloud, *, only: list[str] | None = None,
-        now: datetime | None = None) -> list[SourceOutcome]:
-    """fetch(sheet_id, ranges) -> {range: rows}; cloud: finpipe.load.Cloud or a fake."""
+        now: datetime | None = None, dbt=None) -> list[SourceOutcome]:
+    """fetch(sheet_id, ranges) -> {range: rows}; cloud: finpipe.load.Cloud or a fake.
+    dbt: optional callable() -> (ok, output_tail), run after all sources loaded."""
     started = now or datetime.now(timezone.utc)
     run_id = new_run_id(started)
     snap_date = started.astimezone(ICT).date()
@@ -87,6 +88,19 @@ def run(settings: Settings, fetch, cloud, *, only: list[str] | None = None,
         outcomes.append(out)
 
     _write_issues(cloud, all_issues, snap_date, run_id)
+
+    if dbt is not None:
+        dbt_out = SourceOutcome("dbt")
+        if any(o.status != "ok" for o in outcomes):
+            dbt_out.status, dbt_out.error = "skipped", "a source failed; models keep yesterday's data"
+            log("dbt_skipped", severity="WARNING", run_id=run_id)
+        else:
+            log("dbt_started", run_id=run_id)
+            ok, tail = dbt()
+            if not ok:
+                dbt_out.status, dbt_out.error = "failed", tail[-2000:]
+            log("dbt_done" if ok else "dbt_failed", severity="INFO" if ok else "ERROR", run_id=run_id, output=tail)
+        outcomes.append(dbt_out)
     finished = datetime.now(timezone.utc)
     git_sha = os.environ.get("GIT_SHA", "")
     run_rows = [{

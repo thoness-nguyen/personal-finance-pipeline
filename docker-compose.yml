@@ -88,7 +88,8 @@ services:
   # or mount your gcloud ADC directory instead.
   finpipe:
     build:
-      context: ./finpipe
+      context: .
+      dockerfile: finpipe/Dockerfile
     profiles: ["batch"]
     env_file: .env
     volumes:

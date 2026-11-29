@@ -470,8 +470,8 @@ docker-compose.yml        local dev: finpipe, finbot, streamlit against dev_* da
 |---|---|---|
 | **0. Stabilize current stack** ✅ | Fix regret column, subcategory lookup by (category, sub), dbt test yml, align seed names with MASTERLIST | Current pipeline loads correct data |
 | **1. Sheet v1.3** ✅ | Apps Script (TXN_ID, UPDATED_AT, dropdown), new columns, config tabs, backfill IDs, `Ver1.1_std` tab | Every row has TXN_ID; you approve the migrated tab |
-| **2. Platform** ✅ code | Terraform, WIF, finpipe extract → contracts → GCS snapshots → BQ raw (`infra/README.md`) | Daily snapshot partitions land in BQ from Cloud Run |
-| **3. Models** | dbt-bigquery staging/core/marts, tests, CI dataset | Budget vs actual matches a manual check for Oct + Nov 2026 |
+| **2. Platform** ✅ | Terraform, WIF, finpipe extract → contracts → GCS snapshots → BQ raw (`infra/README.md`) | Daily snapshot partitions land in BQ from Cloud Run |
+| **3. Models** ✅ code | dbt-bigquery staging/core/marts run by the nightly job; CI runs every model and test on DuckDB with a synthetic fixture (`transformation/dbt/README.md`) | Budget vs actual matches a manual check for Oct + Nov 2026 |
 | **4. Control** | finbot (entry + commands), alerts engine, digest | 1 week of digests received; entry via Telegram works |
 | **5. Dashboards** | Looker Studio v2 pages, Streamlit on BQ | Old report retired |
 | **6. Prediction** | BQML forecast + anomalies + advice rules | Forecast page live; monthly advice message |

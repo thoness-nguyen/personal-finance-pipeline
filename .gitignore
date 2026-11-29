@@ -57,3 +57,8 @@ infra/terraform/*.tfstate*
 infra/terraform/terraform.tfvars
 infra/terraform/backend.hcl
 infra/terraform/.terraform.lock.hcl.bak
+
+# dbt
+transformation/dbt/target/
+transformation/dbt/logs/
+transformation/dbt/.user.yml

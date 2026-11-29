@@ -5,7 +5,7 @@ Everything runs in project `budget-manage-1`, region `asia-southeast1` (same as 
 
 | Resource | Purpose |
 |---|---|
-| Cloud Run Job `finpipe` | Daily batch: sheet → GCS snapshots → BigQuery `raw` |
+| Cloud Run Job `finpipe` | Daily batch: sheet → GCS snapshots → BigQuery `raw` → `dbt build` (staging, core, marts) |
 | Cloud Scheduler `finpipe-daily` | Starts the job at 22:00 Asia/Ho_Chi_Minh |
 | BigQuery datasets `raw`, `staging`, `core`, `marts`, `ml`, `ops` | Warehouse |
 | Artifact Registry `finpipe` | Container images (keeps the latest 3) |

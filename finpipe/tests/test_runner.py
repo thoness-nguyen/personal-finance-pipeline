@@ -89,3 +89,21 @@ def test_run_log_failure_is_reported_not_raised():
     assert exit_code(out) == 1
     assert out[-1].source == "ops.pipeline_runs" and "schema mismatch" in out[-1].error
     assert all(o.status == "ok" for o in out[:-1])
+
+
+def test_dbt_runs_after_successful_loads():
+    calls = []
+    out = run(SETTINGS, fetch_with([GOOD]), FakeCloud(), now=NOW, dbt=lambda: calls.append(1) or (True, "ok"))
+    assert calls == [1] and out[-1].source == "dbt" and out[-1].status == "ok" and exit_code(out) == 0
+
+
+def test_dbt_failure_fails_the_run():
+    out = run(SETTINGS, fetch_with([GOOD]), FakeCloud(), now=NOW, dbt=lambda: (False, "1 of 25 tests failed"))
+    assert out[-1].status == "failed" and "tests failed" in out[-1].error and exit_code(out) == 1
+
+
+def test_dbt_is_skipped_when_a_source_failed():
+    calls = []
+    out = run(SETTINGS, fetch_with([GOOD], settings_rows=[["WRONG"]]), FakeCloud(), now=NOW,
+              dbt=lambda: calls.append(1) or (True, ""))
+    assert calls == [] and out[-1].status == "skipped" and exit_code(out) == 1

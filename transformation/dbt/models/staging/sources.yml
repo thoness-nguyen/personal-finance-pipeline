@@ -1,0 +1,20 @@
+version: 2
+
+sources:
+  - name: raw
+    description: "Daily snapshots of the Google Sheet tabs, loaded by finpipe (one partition per day)."
+    schema: raw
+    freshness:
+      warn_after: {count: 26, period: hour}
+    loaded_at_field: "timestamp(snapshot_date)"
+    tables:
+      - name: daily_expense
+        description: "Daily_Expense_Ver1.2, layout v1.3"
+      - name: daily_expense_v11_std
+        description: "Daily_Expense_Ver1.1 converted to layout v1.3 (Oct 2023 - Apr 2026)"
+      - name: masterlist
+      - name: monthly_plans
+      - name: plan_items
+      - name: sinking_funds
+      - name: settings
+      - name: validation_issues
