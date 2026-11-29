@@ -52,6 +52,7 @@ cd "${TF_DIR}"
 "${TF_BIN}" apply
 
 SHARE_WITH="$("${TF_BIN}" output -raw share_sheet_with)"
+SHARE_WITH_BOT="$("${TF_BIN}" output -raw share_sheet_with_bot)"
 GH_VARS="$("${TF_BIN}" output -json github_variables \
   | python3 -c 'import json,sys; [print(f"      {k} = {v}") for k,v in json.load(sys.stdin).items()]')"
 
@@ -59,7 +60,9 @@ cat <<MSG
 
 ==> Done. Two manual steps:
  1. Share the Google Sheet as *Viewer* with: ${SHARE_WITH}
+    and as *Editor* with (Telegram bot):      ${SHARE_WITH_BOT}
  2. In GitHub: Settings > Secrets and variables > Actions > Variables, add:
 ${GH_VARS}
-Then run the "Deploy finpipe" workflow (Actions tab) to build and deploy the image.
+Then run the "Deploy finpipe" and "Deploy finbot" workflows (Actions tab),
+and finally: bash infra/setup_telegram.sh
 MSG

@@ -35,6 +35,20 @@ jobs:
           node-version: "20"
       - run: node --test apps_script/test/parity.test.mjs
 
+  finbot:
+    name: finbot tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: finbot
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm test
+
   dbt:
     name: dbt models on DuckDB fixture
     runs-on: ubuntu-latest
@@ -65,12 +79,13 @@ jobs:
       - run: terraform validate
 
   image:
-    name: Build finpipe image
+    name: Build images
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: docker build -f finpipe/Dockerfile -t finpipe:ci .
       - run: docker run --rm finpipe:ci --help
+      - run: docker build -t finbot:ci finbot
 
   data-hygiene:
     name: No data files in the repo

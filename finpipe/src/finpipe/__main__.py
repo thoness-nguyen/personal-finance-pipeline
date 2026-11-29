@@ -54,8 +54,15 @@ def main(argv: list[str] | None = None) -> int:
     cloud = Cloud(settings.project, settings.bucket, settings.bq_location)
     session = extract.default_session()
     dbt_dir = os.environ.get("FINPIPE_DBT_DIR")
+    telegram = None
+    token, chat = os.environ.get("TELEGRAM_BOT_TOKEN", ""), os.environ.get("TELEGRAM_CHAT_ID", "")
+    if token not in ("", "unset") and chat not in ("", "unset"):  # "unset" = placeholder secret
+        from finpipe.alerts import Telegram
+
+        telegram = Telegram(os.environ["TELEGRAM_BOT_TOKEN"], os.environ["TELEGRAM_CHAT_ID"])
     outcomes = runner.run(settings, lambda sid, ranges: extract.batch_get(session, sid, ranges), cloud,
-                          only=args.source, dbt=(lambda: run_dbt(dbt_dir)) if dbt_dir and not args.source else None)
+                          only=args.source, dbt=(lambda: run_dbt(dbt_dir)) if dbt_dir and not args.source else None,
+                          telegram=telegram)
     return runner.exit_code(outcomes)
 
 

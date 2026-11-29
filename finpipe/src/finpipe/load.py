@@ -15,6 +15,13 @@ RUNS_SCHEMA = [
 ]
 
 
+# Must match ops.alert_log in infra/terraform/bigquery.tf.
+ALERT_LOG_SCHEMA = [
+    ("sent_at", "TIMESTAMP", "REQUIRED"), ("dedup_key", "STRING", "REQUIRED"),
+    ("kind", "STRING", "NULLABLE"), ("run_id", "STRING", "NULLABLE"), ("text", "STRING", "NULLABLE"),
+]
+
+
 class Cloud:
     """Thin wrapper so the runner can be tested with a fake."""
 
@@ -44,6 +51,17 @@ class Cloud:
         ))
         job.result()
         return job.output_rows or 0
+
+    def query(self, sql: str) -> list[dict]:
+        return [dict(row.items()) for row in self.bq.query(sql).result()]
+
+    def append_alert_log(self, rows: list[dict]) -> None:
+        bq = self._bq_mod
+        job = self.bq.load_table_from_json(rows, f"{self.project}.ops.alert_log", job_config=bq.LoadJobConfig(
+            schema=[bq.SchemaField(n, t, mode=m) for n, t, m in ALERT_LOG_SCHEMA],
+            write_disposition=bq.WriteDisposition.WRITE_APPEND,
+        ))
+        job.result()
 
     def append_runs(self, rows: list[dict]) -> None:
         bq = self._bq_mod
