@@ -12,11 +12,11 @@ from finpipe import contracts, extract, runner
 from finpipe.config import load_settings
 
 
-def run_dbt(project_dir: str) -> tuple[bool, str]:
+def run_dbt(project_dir: str, *selection: str) -> tuple[bool, str]:
     """`dbt build` (models + tests). target/ and logs/ go to /tmp: the image is read-only for the app user."""
     env = {**os.environ, "DBT_TARGET_PATH": "/tmp/dbt/target", "DBT_LOG_PATH": "/tmp/dbt/logs"}
     proc = subprocess.run(
-        ["dbt", "build", "--project-dir", project_dir, "--profiles-dir", project_dir, "--target", "prod"],
+        ["dbt", "build", "--project-dir", project_dir, "--profiles-dir", project_dir, "--target", "prod", *selection],
         capture_output=True, text=True, env=env, timeout=900,
     )
     lines = (proc.stdout + proc.stderr).strip().splitlines()
@@ -61,7 +61,9 @@ def main(argv: list[str] | None = None) -> int:
 
         telegram = Telegram(os.environ["TELEGRAM_BOT_TOKEN"], os.environ["TELEGRAM_CHAT_ID"])
     outcomes = runner.run(settings, lambda sid, ranges: extract.batch_get(session, sid, ranges), cloud,
-                          only=args.source, dbt=(lambda: run_dbt(dbt_dir)) if dbt_dir and not args.source else None,
+                          only=args.source,
+                          dbt=(lambda: run_dbt(dbt_dir, "--exclude", "tag:bqml")) if dbt_dir and not args.source else None,
+                          dbt_ml=(lambda: run_dbt(dbt_dir, "--select", "tag:bqml")) if dbt_dir and not args.source else None,
                           telegram=telegram)
     return runner.exit_code(outcomes)
 

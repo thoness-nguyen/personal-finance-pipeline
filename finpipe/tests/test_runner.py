@@ -156,3 +156,13 @@ def test_failures_are_reported_and_no_digest_sent():
     out = run(SETTINGS, fetch_with([GOOD]), AlertCloud(), now=NOW, dbt=lambda: (False, "dbt test failed"), telegram=tg)
     assert len(tg.sent) == 1 and tg.sent[0].startswith("❌") and "dbt: dbt test failed" in tg.sent[0]
     assert exit_code(out) == 1
+
+
+def test_ml_failure_keeps_digest_but_fails_run():
+    tg = FakeTelegram()
+    out = run(SETTINGS, fetch_with([GOOD]), AlertCloud(), now=NOW, dbt=lambda: (True, ""),
+              dbt_ml=lambda: (False, "ML.FORECAST error"), telegram=tg)
+    assert {o.source: o.status for o in out}["dbt_ml"] == "failed"
+    assert tg.sent[0].startswith("❌") and "dbt_ml: ML.FORECAST error" in tg.sent[0]
+    assert any(t.startswith("📊") for t in tg.sent)  # digest still sent
+    assert exit_code(out) == 1

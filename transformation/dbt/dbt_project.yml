@@ -15,6 +15,10 @@ vars:
   # Sheet tabs are snapshotted daily; staging reads the latest snapshot.
   time_zone: "Asia/Ho_Chi_Minh"
   first_month: "2023-10-01"
+  # Day-to-day categories: projected from their daily pattern. The rest (rent, family,
+  # fees, savings, debt) are lumpy and use max(spent, budgeted).
+  daily_categories: ["Food & Drinks", "Transportation", "Entertainment", "Dating",
+                     "Personal Care", "Shopping", "Miscellaneous"]
 
 models:
   finance:
@@ -30,6 +34,10 @@ models:
     reporting:
       +schema: marts     # rpt_* tables, one per dashboard page, in the same dataset
       +materialized: table
+    ml:
+      +schema: marts     # forecast outputs; the BigQuery ML model objects live in dataset `ml`
+      +materialized: table
+      +tags: ["bqml"]
 
 tests:
   finance:

@@ -35,7 +35,25 @@ def income_vs_spend(trend: pd.DataFrame) -> go.Figure:
     fig.add_scatter(x=t["month_start"], y=t["income"], name="Income", mode="lines+markers", line_color="#30a46c")
     fig.add_scatter(x=t["month_start"], y=t["spend_3m_avg"], name="Spend (3-mo avg)", mode="lines",
                     line=dict(color="#e5484d", dash="dash"))
-    fig.update_layout(barmode="stack", title="Income vs spending", yaxis_tickformat="~s", **LAYOUT)
+    fig.update_layout(barmode="stack", title="Income vs spending", yaxis_tickformat="~s", xaxis_tickformat="%b %Y",
+                      **LAYOUT)
+    return fig
+
+
+def spend_forecast(trend: pd.DataFrame, fc: pd.DataFrame) -> go.Figure:
+    """Actual monthly spending, then the model's forecast with its 80% range."""
+    t = trend.sort_values("month_start")
+    f = fc.sort_values("month_start")
+    fig = go.Figure()
+    fig.add_scatter(x=f["month_start"], y=f["upper_spend"], mode="lines", line=dict(width=0), showlegend=False,
+                    hoverinfo="skip")
+    fig.add_scatter(x=f["month_start"], y=f["lower_spend"], mode="lines", line=dict(width=0), fill="tonexty",
+                    fillcolor="rgba(62,99,221,0.2)", name="Likely range (80%)", hovertemplate="%{y:,.0f} ₫")
+    fig.add_scatter(x=t["month_start"], y=t["spend"], mode="lines+markers", name="Actual", line_color="#e5484d",
+                    hovertemplate="%{y:,.0f} ₫")
+    fig.add_scatter(x=f["month_start"], y=f["forecast_spend"], mode="lines+markers", name="Forecast",
+                    line=dict(color="#3e63dd", dash="dash"), hovertemplate="%{y:,.0f} ₫")
+    fig.update_layout(title="Spending forecast", yaxis_tickformat="~s", xaxis_tickformat="%b %Y", **LAYOUT)
     return fig
 
 

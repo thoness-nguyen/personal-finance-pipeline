@@ -64,3 +64,47 @@ def test_dedup():
 def test_failure_text():
     t = failure_text([("dbt", "1 of 25 tests failed\nmore"), ("settings", "")], "R1")
     assert "• dbt: 1 of 25 tests failed" in t and "• settings: failed" in t
+
+
+def test_model_projection_in_digest_and_unusual_alert():
+    f = facts(month_end={"projected_spend_model": 24_100_000, "projected_low": 23_800_000, "projected_high": 24_900_000},
+              unusual=[{"txn_id": "T1", "txn_date": date(2026, 11, 27), "amount": 1_710_000,
+                        "category": "Entertainment", "sub_category": "Others", "note": "PalSol Trip",
+                        "times_typical": 23.0, "typical_amount": 74_348}])
+    assert "🔮 Month-end (model): 24.1M (range 23.8M–24.9M)" in digest(f)
+    u = [a for a in alerts(f) if a.kind == "unusual"][0]
+    assert u.key == "unusual:T1"
+    assert u.text == ("🔍 Unusual entry on 27/11: 1.7M Entertainment › Others (PalSol Trip), "
+                      "23× your usual 74k.")
+
+
+def test_monthly_advice_on_first_days_only():
+    prev = {"month_start": date(2026, 11, 1), "spend": 23_600_000, "spend_budget": 15_100_000,
+            "income": 39_000_000, "net_saved": 15_400_000, "savings_rate": 0.39, "extra_share": 0.19}
+    over = [{"category": "Family", "budgeted": 8_000_000, "actual": 13_000_000}]
+    fc = {"forecast_spend": 25_000_000, "lower_spend": 20_000_000, "upper_spend": 30_000_000}
+    f = facts(today=date(2026, 12, 1), envelopes=[], prev_month=prev, prev_overruns=over, month_forecast=fc)
+    advice = [a for a in alerts(f) if a.kind == "advice"]
+    assert len(advice) == 1 and advice[0].key == "advice:2026-11"
+    text = advice[0].text
+    assert text.startswith("🗓 November review")
+    assert "Saved 15.4M (39% of income)" in text and "Family +5M" in text
+    assert "This month (model): 25M (range 20M–30M)" in text
+    assert "💡 Family went 62% over" in text
+    assert not [a for a in alerts(facts(today=date(2026, 12, 4), prev_month=prev)) if a.kind == "advice"]
+
+
+def test_optional_ml_sources_may_fail():
+    from finpipe.alerts import gather
+
+    def query(sql):
+        if "mart_month_end_forecast" in sql or "ml_spend_forecast" in sql or "unusual" in sql:
+            raise RuntimeError("table not found")
+        if "stg_settings" in sql:
+            return [{"base_salary": 38_200_000, "bonus_savings_pct": 0.5}]
+        if "count(*) as n" in sql and "fct_transactions" in sql:
+            return [{"n": 1}]
+        return []
+
+    f, sent = gather(query, date(2026, 11, 29))
+    assert f.month_end is None and f.unusual == [] and sent == set()

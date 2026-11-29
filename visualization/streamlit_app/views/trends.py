@@ -1,8 +1,9 @@
 import pandas as pd
 import streamlit as st
 
-from utils.charts import category_stack, cumulative_saved, income_vs_spend, savings_rate
-from utils.data import table
+from utils.charts import category_stack, cumulative_saved, income_vs_spend, savings_rate, spend_forecast
+from utils.data import optional_table, table
+from utils.fmt import money
 
 trend = table("rpt_monthly_trend")
 cat = table("rpt_category_month")
@@ -14,6 +15,14 @@ t = trend[trend["month_start"] >= start]
 c = cat[cat["month_start"] >= start]
 
 st.plotly_chart(income_vs_spend(t), use_container_width=True)
+
+fc = optional_table("ml_spend_forecast_monthly")
+if not fc.empty:
+    st.plotly_chart(spend_forecast(t, fc), use_container_width=True)
+    nxt = fc.sort_values("month_start").iloc[min(1, len(fc) - 1)]
+    st.caption(f"Next month: about {money(nxt['forecast_spend'])} (likely {money(nxt['lower_spend'])}–"
+               f"{money(nxt['upper_spend'])}). BigQuery ML time-series model trained on all complete months; "
+               "the range widens further ahead.")
 left, right = st.columns(2)
 left.plotly_chart(savings_rate(t), use_container_width=True)
 right.plotly_chart(cumulative_saved(t), use_container_width=True)

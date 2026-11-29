@@ -3,7 +3,7 @@ from datetime import timedelta
 import pandas as pd
 import streamlit as st
 
-from utils.data import table
+from utils.data import optional_table, table
 from utils.fmt import money
 
 tx = table("rpt_transactions").assign(note=lambda d: d["note"].fillna(""))
@@ -36,6 +36,21 @@ m = st.columns(3)
 m[0].metric("Entries", f"{len(f):,}")
 m[1].metric("Spending", money(f["spend_amount"].sum()))
 m[2].metric("Income", money(f.loc[f["transaction_type"] == "income", "amount"].sum()))
+
+unusual = optional_table("mart_unusual_transactions")
+if not unusual.empty:
+    with st.expander(f"🔍 Unusual entries ({len(unusual)}): far above what you normally pay in that subcategory"):
+        st.dataframe(
+            unusual.sort_values("txn_date", ascending=False)[
+                ["txn_date", "category", "sub_category", "amount", "typical_amount", "times_typical", "note"]],
+            hide_index=True, use_container_width=True,
+            column_config={
+                "txn_date": st.column_config.DateColumn("Date", format="DD/MM/YYYY"),
+                "category": "Category", "sub_category": "Subcategory", "note": "Note",
+                "amount": st.column_config.NumberColumn("Amount", format="localized"),
+                "typical_amount": st.column_config.NumberColumn("Usual", format="localized"),
+                "times_typical": st.column_config.NumberColumn("× usual", format="%.1f×"),
+            })
 
 st.dataframe(
     f.sort_values("txn_date", ascending=False)[

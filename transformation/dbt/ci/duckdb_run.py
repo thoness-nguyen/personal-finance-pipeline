@@ -82,7 +82,12 @@ def main(argv=None) -> int:
 
     manifest = json.loads((PROJECT / "target" / "manifest.json").read_text())
     failures, models, tests = 0, 0, 0
+    skipped: set[str] = set()
     for node in ordered_nodes(manifest):
+        # BigQuery ML models (tag bqml) cannot run on DuckDB; skip them and anything built on them.
+        if "bqml" in node.get("tags", []) or any(d in skipped for d in node["depends_on"]["nodes"]):
+            skipped.add(node["unique_id"])
+            continue
         sql = to_duckdb(compiled_sql(node), args.today)
         if node["resource_type"] == "model":
             try:
@@ -113,7 +118,7 @@ def main(argv=None) -> int:
             continue
         print(f"CHECK {'ok  ' if ok else 'FAIL'} {check}")
         failures += not ok
-    print(f"models: {models}, tests: {tests}, failures: {failures}")
+    print(f"models: {models}, tests: {tests}, skipped (BigQuery ML): {len(skipped)}, failures: {failures}")
     return 1 if failures else 0
 
 

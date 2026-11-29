@@ -1,0 +1,19 @@
+version: 2
+
+models:
+  - name: ml_spend_forecast_monthly
+    description: "ARIMA_PLUS forecast of total monthly spending: this month + 3, 80% range."
+    columns:
+      - name: month_start
+        tests: [unique, not_null]
+  - name: ml_daily_spend_forecast
+    description: "ARIMA_PLUS forecast of daily day-to-day spending (VN holidays), 70 days."
+    columns:
+      - name: date_day
+        tests: [unique, not_null]
+  - name: ml_daily_anomalies
+    description: "Days with unusual day-to-day spending (anomaly probability >= 0.99), last 400 days."
+  - name: mart_month_end_forecast
+    description: "Month-end projection using the daily model; compare with the linear projection."
+    tests:
+      - single_row

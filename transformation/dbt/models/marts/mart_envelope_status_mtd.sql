@@ -1,8 +1,7 @@
 -- This month so far, per envelope: used %, projected month-end and safe spend per day.
 -- Day-to-day categories are projected linearly; lumpy ones (rent, family, fees)
 -- are projected as the larger of what is spent and what is budgeted.
-{% set daily_categories = ['Food & Drinks', 'Transportation', 'Entertainment', 'Dating',
-                           'Personal Care', 'Shopping', 'Miscellaneous'] %}
+{% set daily_categories = var('daily_categories') %}
 with today as (
     select
         current_date('{{ var("time_zone") }}') as today,

@@ -9,6 +9,7 @@ keep the previous day's numbers. Results are logged in `ops.pipeline_runs` (sour
 | staging (views) | `staging` | `stg_transactions` (both sheet versions), `stg_categories`, `stg_plan_items`, `stg_monthly_plans`, `stg_sinking_funds`, `stg_settings` |
 | core (tables) | `core` | `fct_transactions`, `dim_date`, `dim_category`, `int_plan_items_filled` |
 | marts (tables) | `marts` | `mart_monthly_summary`, `mart_budget_vs_actual_monthly`, `mart_envelope_status_mtd`, `mart_credit_monthly`, `mart_loans_by_counterparty`, `mart_sinking_funds`, `mart_category_trends` |
+| ml (tables, tag `bqml`) | `marts` | `ml_spend_forecast_monthly`, `ml_daily_spend_forecast`, `ml_daily_anomalies`, `mart_month_end_forecast`: BigQuery ML `ARIMA_PLUS` models (objects in dataset `ml`) retrained nightly in a pre-hook |
 | reporting (tables) | `marts` | `rpt_kpi_month`, `rpt_monthly_trend`, `rpt_budget_vs_actual`, `rpt_transactions`, `rpt_category_month`: one per dashboard page, see `docs/looker-studio-v2.md` |
 
 Key rules (in `fct_transactions`):
@@ -20,10 +21,16 @@ Key rules (in `fct_transactions`):
 - **Month-end projection**: day-to-day categories are projected linearly; lumpy ones
   (rent, family, fees) use the larger of spent and budgeted.
 
+`mart_unusual_transactions` flags entries ≥ 3 standard deviations above their subcategory's
+usual amount (log scale, leave-one-out, ≥ 8 other entries, ≥ 300k).
+
+The nightly job runs `dbt build --exclude tag:bqml`, then `dbt build --select tag:bqml`: if the
+ML step fails, the core marts and the digest are still produced and the failure is reported.
+
 ## Tests in CI (no BigQuery needed)
 
 `ci/run_ci.sh` compiles the project offline, transpiles the SQL to DuckDB and runs all
-models and tests on a synthetic fixture (`ci/fixture_raw.json`), then checks known
+models and tests (BigQuery ML models are skipped; they only run in BigQuery) on a synthetic fixture (`ci/fixture_raw.json`), then checks known
 results (spend, refunds, envelope status, loans, card balance).
 
 ```bash

@@ -24,6 +24,11 @@ class Facts:
     sinking_funds: list[dict] = field(default_factory=list)  # marts.mart_sinking_funds
     card_outstanding: int | None = None
     issues_today: dict = field(default_factory=dict)         # {"error": n, "warn": n}
+    month_end: dict | None = None                            # marts.mart_month_end_forecast
+    unusual: list[dict] = field(default_factory=list)        # marts.mart_unusual_transactions, last 7 days
+    prev_month: dict | None = None                           # marts.rpt_monthly_trend, previous month
+    prev_overruns: list[dict] = field(default_factory=list)  # biggest envelope overruns last month
+    month_forecast: dict | None = None                       # marts.ml_spend_forecast_monthly, this month
 
 
 @dataclass(frozen=True)
@@ -61,6 +66,10 @@ def digest(f: Facts) -> str:
     if unbudgeted:
         lines.append("No envelope: " + ", ".join(f"{e['category']} {money(e['spent_mtd'])}"
                                                  for e in sorted(unbudgeted, key=lambda e: -e["spent_mtd"])))
+    if f.month_end and f.month_end.get("projected_spend_model"):
+        m = f.month_end
+        lines.append(f"🔮 Month-end (model): {money(m['projected_spend_model'])} "
+                     f"(range {money(m.get('projected_low'))}–{money(m.get('projected_high'))})")
     if f.card_outstanding:
         lines.append(f"💳 Card owed: {money(f.card_outstanding)}")
     errors, warns = f.issues_today.get("error", 0), f.issues_today.get("warn", 0)
@@ -108,11 +117,63 @@ def alerts(f: Facts) -> list[Alert]:
         out.append(Alert(f"card:{ym}", "card",
                          f"💳 Card balance owed is {money(f.card_outstanding)}; pay it before the statement date."))
 
+    for u in f.unusual:
+        when = u["txn_date"].strftime("%d/%m") if hasattr(u["txn_date"], "strftime") else str(u["txn_date"])
+        note = f" ({u['note']})" if u.get("note") else ""
+        out.append(Alert(f"unusual:{u['txn_id']}", "unusual",
+                         f"🔍 Unusual entry on {when}: {money(u['amount'])} {u['category']} › {u['sub_category']}{note}, "
+                         f"{u['times_typical']:g}× your usual {money(u['typical_amount'])}."))
+
+    advice = monthly_advice(f)
+    if advice:
+        out.append(advice)
+
     if f.issues_today.get("error"):
         out.append(Alert(f"rejects:{f.today}", "data",
                          f"🧾 {f.issues_today['error']} sheet row(s) were rejected today and not loaded. "
                          "See raw.validation_issues for the rows and reasons."))
     return out
+
+
+def monthly_advice(f: Facts) -> Alert | None:
+    """Review of last month, sent once in the first days of a new month."""
+    p = f.prev_month
+    if f.today.day > 3 or not p:
+        return None
+    label = p["month_start"].strftime("%B") if hasattr(p["month_start"], "strftime") else str(p["month_start"])
+    lines = [f"🗓 {label} review"]
+    budget = p.get("spend_budget")
+    lines.append(f"Spent {money(p['spend'])}" + (f" vs envelopes {money(budget)}" if budget else "")
+                 + f" · income {money(p['income'])}")
+    rate = p.get("savings_rate")
+    if rate is not None:
+        lines.append(f"Saved {money(p['net_saved'])} ({round(rate * 100)}% of income)")
+    extra = p.get("extra_share")
+    if extra is not None:
+        lines.append(f"Unplanned (extra): {round(extra * 100)}% of spending")
+    if f.prev_overruns:
+        lines.append("Biggest overruns: " + ", ".join(
+            f"{o['category']} +{money(o['actual'] - o['budgeted'])}" for o in f.prev_overruns))
+    if f.month_forecast:
+        fc = f.month_forecast
+        lines.append(f"This month (model): {money(fc['forecast_spend'])} "
+                     f"(range {money(fc['lower_spend'])}–{money(fc['upper_spend'])})")
+
+    top = f.prev_overruns[0] if f.prev_overruns else None
+    if top and top["budgeted"] and top["actual"] > top["budgeted"] * 1.2:
+        tip = (f"{top['category']} went {round((top['actual'] / top['budgeted'] - 1) * 100)}% over. Either raise its "
+               f"envelope in Plan_Items to about {money(top['actual'])}, or decide now where to cut.")
+    elif extra is not None and extra > 0.15:
+        tip = (f"Unplanned spending was {round(extra * 100)}%. Give the biggest recurring extras their own "
+               "envelope so they are planned, not surprises.")
+    elif rate is not None and rate < 0.2:
+        tip = (f"You saved {round(rate * 100)}%. A fixed transfer to savings on the 1st, before spending, "
+               "is the simplest way to reach 20%.")
+    else:
+        tip = "On track. Keep the same plan."
+    lines.append(f"💡 {tip}")
+    return Alert(f"advice:{p['month_start']:%Y-%m}" if hasattr(p["month_start"], "strftime")
+                 else f"advice:{str(p['month_start'])[:7]}", "advice", "\n".join(lines))
 
 
 def failure_text(failed: list[tuple[str, str]], run_id: str) -> str:
@@ -152,14 +213,36 @@ FACT_QUERIES = {
     "sinking": "select * from marts.mart_sinking_funds",
     "issues": "select severity, count(*) as n from raw.validation_issues "
               "where snapshot_date = current_date('Asia/Ho_Chi_Minh') group by severity",
+    "month_end": "select * from marts.mart_month_end_forecast",
+    "unusual": "select * from marts.mart_unusual_transactions "
+               "where txn_date >= date_sub(current_date('Asia/Ho_Chi_Minh'), interval 7 day) order by txn_date",
+    "prev_month": "select * from marts.rpt_monthly_trend where month_start = "
+                  "date_sub(date_trunc(current_date('Asia/Ho_Chi_Minh'), month), interval 1 month)",
+    "prev_overruns": "select category, budgeted, actual from marts.rpt_budget_vs_actual where month_start = "
+                     "date_sub(date_trunc(current_date('Asia/Ho_Chi_Minh'), month), interval 1 month) "
+                     "and has_budget and actual > budgeted "
+                     "and category not in ('Savings & Investing', 'Debt') "
+                     "order by actual - budgeted desc limit 3",
+    "month_forecast": "select * from marts.ml_spend_forecast_monthly "
+                      "where month_start = date_trunc(current_date('Asia/Ho_Chi_Minh'), month)",
     "sent": "select dedup_key from ops.alert_log "
             "where sent_at >= timestamp_sub(current_timestamp(), interval 100 day)",
 }
 
 
+OPTIONAL = {"month_end", "unusual", "month_forecast"}  # built by the BigQuery ML step, may be missing
+
+
 def gather(query, today: date) -> tuple[Facts, set[str]]:
-    """query(sql) -> list[dict]."""
-    r = {k: query(sql) for k, sql in FACT_QUERIES.items()}
+    """query(sql) -> list[dict]. Optional sources that fail (e.g. ML step failed) read as empty."""
+    r = {}
+    for k, sql in FACT_QUERIES.items():
+        try:
+            r[k] = query(sql)
+        except Exception:
+            if k not in OPTIONAL:
+                raise
+            r[k] = []
     settings = r["settings"][0] if r["settings"] else {}
     facts = Facts(
         today=today,
@@ -172,5 +255,10 @@ def gather(query, today: date) -> tuple[Facts, set[str]]:
         # Card balance is not reported yet: the history has no reliable starting balance.
         card_outstanding=None,
         issues_today={x["severity"]: x["n"] for x in r["issues"]},
+        month_end=r["month_end"][0] if r["month_end"] else None,
+        unusual=r["unusual"],
+        prev_month=r["prev_month"][0] if r["prev_month"] else None,
+        prev_overruns=r["prev_overruns"],
+        month_forecast=r["month_forecast"][0] if r["month_forecast"] else None,
     )
     return facts, {x["dedup_key"] for x in r["sent"]}
