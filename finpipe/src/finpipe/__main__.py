@@ -4,10 +4,23 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import subprocess
 import sys
 
 from finpipe import contracts, extract, runner
 from finpipe.config import load_settings
+
+
+def run_dbt(project_dir: str) -> tuple[bool, str]:
+    """`dbt build` (models + tests). target/ and logs/ go to /tmp: the image is read-only for the app user."""
+    env = {**os.environ, "DBT_TARGET_PATH": "/tmp/dbt/target", "DBT_LOG_PATH": "/tmp/dbt/logs"}
+    proc = subprocess.run(
+        ["dbt", "build", "--project-dir", project_dir, "--profiles-dir", project_dir, "--target", "prod"],
+        capture_output=True, text=True, env=env, timeout=900,
+    )
+    lines = (proc.stdout + proc.stderr).strip().splitlines()
+    return proc.returncode == 0, "\n".join(lines[-25:])
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -40,8 +53,9 @@ def main(argv: list[str] | None = None) -> int:
     settings = load_settings()
     cloud = Cloud(settings.project, settings.bucket, settings.bq_location)
     session = extract.default_session()
+    dbt_dir = os.environ.get("FINPIPE_DBT_DIR")
     outcomes = runner.run(settings, lambda sid, ranges: extract.batch_get(session, sid, ranges), cloud,
-                          only=args.source)
+                          only=args.source, dbt=(lambda: run_dbt(dbt_dir)) if dbt_dir and not args.source else None)
     return runner.exit_code(outcomes)
 
 

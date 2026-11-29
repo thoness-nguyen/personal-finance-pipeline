@@ -1,0 +1,18 @@
+version: 2
+
+models:
+  - name: fct_transactions
+    description: "One row per money movement, with cash, spending, plan and card effects."
+    columns:
+      - name: txn_id
+        tests: [unique, not_null]
+      - name: month_start
+        tests: [not_null]
+  - name: dim_date
+    columns:
+      - name: date_day
+        tests: [unique, not_null]
+  - name: int_plan_items_filled
+    tests:
+      - unique_combination:
+          columns: [month_start, category]

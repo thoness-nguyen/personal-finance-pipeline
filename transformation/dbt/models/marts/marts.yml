@@ -1,0 +1,32 @@
+version: 2
+
+models:
+  - name: mart_monthly_summary
+    description: "Income, spending and savings per month."
+    columns:
+      - name: month_start
+        tests: [unique, not_null]
+  - name: mart_budget_vs_actual_monthly
+    description: "Envelope vs actual per month and category."
+    tests:
+      - unique_combination:
+          columns: [month_start, category]
+  - name: mart_envelope_status_mtd
+    description: "This month's envelopes: used %, projected month-end, safe spend per day."
+    columns:
+      - name: status
+        tests:
+          - accepted_values:
+              values: [no_budget, over, warn, projected_over, ok]
+  - name: mart_credit_monthly
+    columns:
+      - name: month_start
+        tests: [unique]
+  - name: mart_loans_by_counterparty
+    columns:
+      - name: counterparty
+        tests: [unique]
+  - name: mart_category_trends
+    tests:
+      - unique_combination:
+          columns: [month_start, category]

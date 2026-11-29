@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - "finpipe/**"
+      - "transformation/dbt/**"
       - ".github/workflows/deploy_finpipe.yml"
   workflow_dispatch:
     inputs:
@@ -43,7 +44,7 @@ jobs:
       - name: Build and push image
         run: |
           gcloud auth configure-docker "${{ vars.GCP_REGION }}-docker.pkg.dev" --quiet
-          docker build --build-arg GIT_SHA=${{ github.sha }} -t "$IMAGE" finpipe
+          docker build --build-arg GIT_SHA=${{ github.sha }} -f finpipe/Dockerfile -t "$IMAGE" .
           docker push "$IMAGE"
 
       - name: Update Cloud Run Job

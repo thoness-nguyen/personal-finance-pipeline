@@ -1,0 +1,39 @@
+version: 2
+
+models:
+  - name: stg_transactions
+    description: "All transactions from both sheet versions (latest snapshot)."
+    columns:
+      - name: txn_id
+        tests: [unique, not_null]
+      - name: txn_date
+        tests: [not_null]
+      - name: amount
+        tests: [not_null]
+      - name: transaction_type
+        tests:
+          - accepted_values:
+              values: [income, expense, refund, transfer_out, transfer_in, credit_purchase,
+                       credit_payment, loan_given, loan_received, loan_repayment_in, loan_repayment_out]
+      - name: account
+        tests:
+          - accepted_values:
+              values: ["savings (SC Bank)", "expense (ACB)", "credit (SC Credit)", "investment (Funds & Stocks)"]
+    tests:
+      - unique_combination:
+          columns: [source_tab, sheet_row]
+
+  - name: stg_categories
+    tests:
+      - unique_combination:
+          columns: [category, sub_category]
+
+  - name: stg_plan_items
+    tests:
+      - unique_combination:
+          columns: [month_start, category]
+
+  - name: stg_settings
+    columns:
+      - name: base_salary
+        tests: [not_null]

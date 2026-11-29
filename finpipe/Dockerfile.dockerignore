@@ -1,0 +1,10 @@
+# Used by BuildKit for finpipe/Dockerfile (context = repo root): send only what the image needs.
+*
+!finpipe/pyproject.toml
+!finpipe/sources.json
+!finpipe/src
+!transformation/dbt
+transformation/dbt/target
+transformation/dbt/logs
+transformation/dbt/ci
+**/__pycache__

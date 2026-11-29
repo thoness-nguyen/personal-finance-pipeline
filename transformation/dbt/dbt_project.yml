@@ -1,0 +1,33 @@
+# dbt project for the BigQuery warehouse (docs/technical-design.md section 7).
+# The older MySQL project in ../dbt_project is legacy and retires after Phase 3.
+name: finance
+version: "2.0.0"
+config-version: 2
+profile: finance
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Sheet tabs are snapshotted daily; staging reads the latest snapshot.
+  time_zone: "Asia/Ho_Chi_Minh"
+  first_month: "2023-10-01"
+
+models:
+  finance:
+    staging:
+      +schema: staging
+      +materialized: view
+    core:
+      +schema: core
+      +materialized: table
+    marts:
+      +schema: marts
+      +materialized: table
+
+tests:
+  finance:
+    +severity: error
