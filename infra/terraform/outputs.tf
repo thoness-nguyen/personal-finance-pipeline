@@ -3,6 +3,15 @@ output "share_sheet_with" {
   value       = google_service_account.finpipe.email
 }
 
+output "share_sheet_with_bot" {
+  description = "Share the Google Sheet with this account as Editor (the bot appends rows)"
+  value       = google_service_account.finbot.email
+}
+
+output "finbot_url" {
+  value = google_cloud_run_v2_service.finbot.uri
+}
+
 output "github_variables" {
   description = "Set these as GitHub repository variables (Settings > Secrets and variables > Actions > Variables)"
   value = {

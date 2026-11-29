@@ -31,6 +31,18 @@ resource "google_cloud_run_v2_job" "finpipe" {
           name  = "BQ_LOCATION"
           value = var.region
         }
+        dynamic "env" {
+          for_each = { TELEGRAM_BOT_TOKEN = "telegram-bot-token", TELEGRAM_CHAT_ID = "telegram-chat-id" }
+          content {
+            name = env.key
+            value_source {
+              secret_key_ref {
+                secret  = google_secret_manager_secret.telegram[env.value].secret_id
+                version = "latest"
+              }
+            }
+          }
+        }
       }
     }
   }
@@ -39,7 +51,7 @@ resource "google_cloud_run_v2_job" "finpipe" {
   lifecycle {
     ignore_changes = [template[0].template[0].containers[0].image, client, client_version]
   }
-  depends_on = [google_project_service.apis]
+  depends_on = [google_project_service.apis, google_secret_manager_secret_iam_member.finpipe_secrets]
 }
 
 resource "google_cloud_scheduler_job" "daily" {

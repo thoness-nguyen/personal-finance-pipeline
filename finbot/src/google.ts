@@ -1,0 +1,89 @@
+// Google APIs over REST with Application Default Credentials (the service's identity on Cloud Run).
+import { GoogleAuth } from "google-auth-library";
+import { Category } from "./catalog";
+import { Cell, Jobs, SheetRow, Store, Warehouse } from "./ports";
+
+const auth = new GoogleAuth({
+  scopes: ["https://www.googleapis.com/auth/spreadsheets", "https://www.googleapis.com/auth/cloud-platform"],
+});
+
+async function call<T = any>(url: string, method = "GET", data?: unknown): Promise<T> {
+  const client = await auth.getClient();
+  const res = await client.request<T>({ url, method: method as any, data });
+  return res.data;
+}
+
+const SHEETS = "https://sheets.googleapis.com/v4/spreadsheets";
+const SHEETS_EPOCH_MS = Date.UTC(1899, 11, 30);
+
+export class SheetStore implements Store {
+  constructor(private sheetId: string, private tab = "Daily_Expense_Ver1.2") {}
+
+  private range(a1: string): string {
+    return encodeURIComponent(`'${this.tab}'!${a1}`);
+  }
+
+  async appendRow(values: Cell[]): Promise<number> {
+    const res = await call(
+      `${SHEETS}/${this.sheetId}/values/${this.range("A:O")}:append` +
+        "?valueInputOption=USER_ENTERED&insertDataOption=OVERWRITE",
+      "POST", { values: [values] });
+    const m = String(res.updates?.updatedRange ?? "").match(/![A-Z]+(\d+)/);
+    if (!m) throw new Error(`unexpected append response: ${JSON.stringify(res.updates)}`);
+    return Number(m[1]);
+  }
+
+  async rowTxnId(row: number): Promise<string> {
+    const res = await call(`${SHEETS}/${this.sheetId}/values/${this.range(`K${row}`)}`);
+    return String(res.values?.[0]?.[0] ?? "");
+  }
+
+  async clearRow(row: number): Promise<void> {
+    await call(`${SHEETS}/${this.sheetId}/values/${this.range(`A${row}:O${row}`)}:clear`, "POST", {});
+  }
+
+  async setCell(row: number, column: string, value: Cell): Promise<void> {
+    await call(`${SHEETS}/${this.sheetId}/values/${this.range(`${column}${row}`)}?valueInputOption=USER_ENTERED`,
+      "PUT", { values: [[value]] });
+  }
+
+  async rowsOn(dateIso: string): Promise<SheetRow[]> {
+    const serial = Math.round((Date.parse(dateIso + "T00:00:00Z") - SHEETS_EPOCH_MS) / 86_400_000);
+    const res = await call(`${SHEETS}/${this.sheetId}/values/${this.range("A2:O")}` +
+      "?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER");
+    const rows: any[][] = res.values ?? [];
+    return rows
+      .map((r, i) => ({ r, row: i + 2 }))
+      .filter(({ r }) => Math.floor(Number(r[0])) === serial && r[6] !== "" && r[6] !== undefined)
+      .map(({ r, row }) => ({ row, type: String(r[2] ?? ""), category: String(r[4] ?? ""), sub: String(r[5] ?? ""),
+        amount: Number(r[6]), note: String(r[8] ?? ""), txnId: String(r[10] ?? "") }));
+  }
+
+  async categories(): Promise<Category> {
+    const res = await call(`${SHEETS}/${this.sheetId}/values/${encodeURIComponent("'MASTERLIST'!A2:B")}`);
+    const out: Category = {};
+    for (const [c, s] of (res.values ?? []) as string[][]) if (c && s) (out[c] ??= []).push(s);
+    return out;
+  }
+}
+
+export class BigQuery implements Warehouse {
+  constructor(private project: string, private location: string) {}
+
+  async query(sql: string): Promise<Record<string, any>[]> {
+    const res = await call(`https://bigquery.googleapis.com/bigquery/v2/projects/${this.project}/queries`, "POST", {
+      query: sql, useLegacySql: false, location: this.location, timeoutMs: 20_000, maximumBytesBilled: "100000000",
+    });
+    const names: string[] = (res.schema?.fields ?? []).map((f: any) => f.name);
+    return (res.rows ?? []).map((r: any) => Object.fromEntries(r.f.map((c: any, i: number) => [names[i], c.v])));
+  }
+}
+
+export class CloudRunJobs implements Jobs {
+  constructor(private project: string, private region: string, private job = "finpipe") {}
+
+  async runPipeline(): Promise<void> {
+    await call(`https://run.googleapis.com/v2/projects/${this.project}/locations/${this.region}/jobs/${this.job}:run`,
+      "POST", {});
+  }
+}

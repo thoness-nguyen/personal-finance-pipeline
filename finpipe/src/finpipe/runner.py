@@ -41,9 +41,10 @@ def new_run_id(now: datetime | None = None) -> str:
 
 
 def run(settings: Settings, fetch, cloud, *, only: list[str] | None = None,
-        now: datetime | None = None, dbt=None) -> list[SourceOutcome]:
+        now: datetime | None = None, dbt=None, telegram=None) -> list[SourceOutcome]:
     """fetch(sheet_id, ranges) -> {range: rows}; cloud: finpipe.load.Cloud or a fake.
-    dbt: optional callable() -> (ok, output_tail), run after all sources loaded."""
+    dbt: optional callable() -> (ok, output_tail), run after all sources loaded.
+    telegram: optional object with send(text); digest/alerts after dbt, failures always."""
     started = now or datetime.now(timezone.utc)
     run_id = new_run_id(started)
     snap_date = started.astimezone(ICT).date()
@@ -101,6 +102,9 @@ def run(settings: Settings, fetch, cloud, *, only: list[str] | None = None,
                 dbt_out.status, dbt_out.error = "failed", tail[-2000:]
             log("dbt_done" if ok else "dbt_failed", severity="INFO" if ok else "ERROR", run_id=run_id, output=tail)
         outcomes.append(dbt_out)
+
+    if telegram is not None:
+        outcomes.append(_notify(telegram, cloud, outcomes, run_id, snap_date, dbt_ran=dbt is not None))
     finished = datetime.now(timezone.utc)
     git_sha = os.environ.get("GIT_SHA", "")
     run_rows = [{
@@ -131,6 +135,32 @@ def _write_issues(cloud, all_issues, snap_date: date, run_id: str) -> None:
     name = f"raw/_validation_issues/dt={snap_date.isoformat()}/run_id={run_id}/issues.parquet"
     uri = cloud.upload(name, snapshot._to_bytes(table))
     cloud.load_partition(uri, "raw", "validation_issues", snap_date)
+
+
+def _notify(telegram, cloud, outcomes, run_id: str, snap_date: date, dbt_ran: bool) -> SourceOutcome:
+    from finpipe import alerts
+
+    out = SourceOutcome("alerts")
+    failed = [(o.source, o.error) for o in outcomes if o.status != "ok"]
+    try:
+        if failed:
+            telegram.send(alerts.failure_text(failed, run_id))
+        if dbt_ran and not failed:
+            facts, sent = alerts.gather(cloud.query, snap_date)
+            telegram.send(alerts.digest(facts))
+            new = alerts.select_new(alerts.alerts(facts), sent)
+            for a in new:
+                telegram.send(a.text)
+            if new:
+                now = datetime.now(timezone.utc).isoformat()
+                cloud.append_alert_log([{"sent_at": now, "dedup_key": a.key, "kind": a.kind,
+                                         "run_id": run_id, "text": a.text} for a in new])
+            out.rows_loaded = len(new)
+        log("alerts_sent", run_id=run_id, failures_reported=len(failed), alerts=out.rows_loaded)
+    except Exception as exc:
+        out.status, out.error = "failed", f"{type(exc).__name__}: {exc}"
+        log("alerts_failed", severity="ERROR", run_id=run_id, error=out.error)
+    return out
 
 
 def exit_code(outcomes: list[SourceOutcome]) -> int:

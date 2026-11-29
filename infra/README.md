@@ -7,6 +7,8 @@ Everything runs in project `budget-manage-1`, region `asia-southeast1` (same as 
 |---|---|
 | Cloud Run Job `finpipe` | Daily batch: sheet → GCS snapshots → BigQuery `raw` → `dbt build` (staging, core, marts) |
 | Cloud Scheduler `finpipe-daily` | Starts the job at 22:00 Asia/Ho_Chi_Minh |
+| Cloud Run service `finbot` | Telegram bot (webhook), see `finbot/README.md` |
+| Secret Manager `telegram-*` | Bot token, chat id, webhook secret (values added by `setup_telegram.sh`) |
 | BigQuery datasets `raw`, `staging`, `core`, `marts`, `ml`, `ops` | Warehouse |
 | Artifact Registry `finpipe` | Container images (keeps the latest 3) |
 | Service accounts `finpipe-job`, `finpipe-scheduler`, `github-deployer` | Least-privilege identities |
@@ -31,6 +33,20 @@ No service-account keys are created anywhere.
    deploys it and runs the job once.
 
 Until step 5, the job uses Google's sample image, so a scheduled run does nothing harmful.
+
+## Telegram bot and alerts (Phase 4, about 10 minutes)
+
+1. In Telegram, open **@BotFather**, send `/newbot`, choose a name and a username ending in
+   `bot`. Keep the token it gives you (do not paste it in chats or files).
+2. In Cloud Shell: `cd personal-finance-pipeline && git pull && bash infra/bootstrap.sh`
+   (adds the bot service, secrets and alert log; type `yes`).
+3. Share the Google Sheet as **Editor** with `finbot@budget-manage-1.iam.gserviceaccount.com`.
+4. GitHub **Actions → Deploy finbot → Run workflow** (and **Deploy finpipe**, for alerts).
+5. In Cloud Shell: `bash infra/setup_telegram.sh`. Paste the token at the hidden prompt,
+   press Start in your bot when asked. You get "✅ Connected" in Telegram.
+
+From then on: send expenses to the bot; after each nightly run (~22:05) you get the digest
+and any new alerts (each alert once per month, logged in `ops.alert_log`).
 
 ## Checking a run
 

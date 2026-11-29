@@ -29,3 +29,20 @@ resource "google_bigquery_table" "pipeline_runs" {
     { name = "git_sha", type = "STRING" },
   ])
 }
+
+resource "google_bigquery_table" "alert_log" {
+  dataset_id          = google_bigquery_dataset.ds["ops"].dataset_id
+  table_id            = "alert_log"
+  deletion_protection = true
+  time_partitioning {
+    type  = "DAY"
+    field = "sent_at"
+  }
+  schema = jsonencode([
+    { name = "sent_at", type = "TIMESTAMP", mode = "REQUIRED" },
+    { name = "dedup_key", type = "STRING", mode = "REQUIRED" },
+    { name = "kind", type = "STRING" },
+    { name = "run_id", type = "STRING" },
+    { name = "text", type = "STRING" },
+  ])
+}

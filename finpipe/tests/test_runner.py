@@ -107,3 +107,52 @@ def test_dbt_is_skipped_when_a_source_failed():
     out = run(SETTINGS, fetch_with([GOOD], settings_rows=[["WRONG"]]), FakeCloud(), now=NOW,
               dbt=lambda: calls.append(1) or (True, ""))
     assert calls == [] and out[-1].status == "skipped" and exit_code(out) == 1
+
+
+class FakeTelegram:
+    def __init__(self):
+        self.sent = []
+
+    def send(self, text):
+        self.sent.append(text)
+
+
+class AlertCloud(FakeCloud):
+    def __init__(self, sent_keys=()):
+        super().__init__()
+        self.logged, self.sent_keys = [], set(sent_keys)
+
+    def query(self, sql):
+        if "mart_envelope_status_mtd" in sql:
+            return [{"category": "Family", "budgeted": 8_000_000, "spent_mtd": 13_000_000, "pct_used": 1.6,
+                     "projected_eom": 13_000_000, "safe_to_spend_per_day": 0, "status": "over"}]
+        if "validation_issues" in sql:
+            return [{"severity": "warn", "n": 3}]
+        if "ops.alert_log" in sql:
+            return [{"dedup_key": k} for k in self.sent_keys]
+        if "count(*) as n" in sql:
+            return [{"n": 1}]
+        return []
+
+    def append_alert_log(self, rows):
+        self.logged += rows
+
+
+def test_digest_and_new_alerts_are_sent_once():
+    tg, cloud = FakeTelegram(), AlertCloud()
+    out = run(SETTINGS, fetch_with([GOOD]), cloud, now=NOW, dbt=lambda: (True, ""), telegram=tg)
+    assert tg.sent[0].startswith("📊") and "Family is over budget" in tg.sent[1]
+    assert [r["dedup_key"] for r in cloud.logged] == ["envelope_over:2026-11:Family"]
+    assert out[-1].source == "alerts" and exit_code(out) == 0
+
+    tg2 = FakeTelegram()
+    run(SETTINGS, fetch_with([GOOD]), AlertCloud({"envelope_over:2026-11:Family"}), now=NOW,
+        dbt=lambda: (True, ""), telegram=tg2)
+    assert len(tg2.sent) == 1  # digest only
+
+
+def test_failures_are_reported_and_no_digest_sent():
+    tg = FakeTelegram()
+    out = run(SETTINGS, fetch_with([GOOD]), AlertCloud(), now=NOW, dbt=lambda: (False, "dbt test failed"), telegram=tg)
+    assert len(tg.sent) == 1 and tg.sent[0].startswith("❌") and "dbt: dbt test failed" in tg.sent[0]
+    assert exit_code(out) == 1
