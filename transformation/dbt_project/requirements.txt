@@ -1,2 +1,0 @@
-dbt-core==1.7.9
-dbt-mysql==1.7.0

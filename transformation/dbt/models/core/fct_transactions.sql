@@ -4,8 +4,10 @@
 -- cash_effect     change to the account's cash (credit purchases move no cash)
 -- spend_amount    counts toward spending: purchases add, refunds subtract;
 --                 card bill payments are NOT spending (the purchase already was)
--- plan_amount     what is compared with a category envelope: spending, plus money
---                 moved to savings/investment and loan repayments for those envelopes
+-- plan_amount     what is compared with a category envelope: spending, plus money moved
+--                 into the investment account and loan repayments for those envelopes.
+--                 Moving money between your own bank accounts (e.g. SC -> ACB on the 1st)
+--                 is not counted against any envelope.
 -- card_effect     change to the credit card balance owed
 with base as (
     select *, false as is_mirror_leg from {{ ref('stg_transactions') }}
@@ -59,7 +61,8 @@ select
     case
         when transaction_type in ('expense', 'credit_purchase') then amount
         when transaction_type = 'refund' then -amount
-        when transaction_type in ('transfer_out', 'loan_repayment_out') then amount
+        when transaction_type = 'transfer_out' and to_account = 'investment (Funds & Stocks)' then amount
+        when transaction_type = 'loan_repayment_out' then amount
         else 0
     end as plan_amount,
     case

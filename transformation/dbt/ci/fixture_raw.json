@@ -199,6 +199,26 @@
    "counterparty": null,
    "entry_source": "sheet",
    "updated_at": null
+  },
+  {
+   "snapshot_date": "2026-05-20",
+   "run_id": "ci",
+   "sheet_row": 12,
+   "date": "2026-05-01",
+   "account": "savings (SC Bank)",
+   "transaction_type": "transfer_out",
+   "spending_type": null,
+   "category": "Savings & Investing",
+   "sub_category": "Monthly Transfer",
+   "amount": 12000000,
+   "type_payment": "bank_transfer",
+   "note": null,
+   "regretted": false,
+   "txn_id": "T2026050100011",
+   "to_account": "expense (ACB)",
+   "counterparty": null,
+   "entry_source": "sheet",
+   "updated_at": null
   }
  ],
  "daily_expense_v11_std": [
@@ -573,6 +593,13 @@
    "sheet_row": 0,
    "category": "Food & Drinks",
    "subcategories": "Snacks"
+  },
+  {
+   "snapshot_date": "2026-05-20",
+   "run_id": "ci",
+   "sheet_row": 0,
+   "category": "Savings & Investing",
+   "subcategories": "Monthly Transfer"
   }
  ],
  "monthly_plans": [

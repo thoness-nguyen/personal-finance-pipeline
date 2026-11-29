@@ -1,97 +1,33 @@
-# ─────────────────────────────────────────────────────────────────
-# Personal Finance Pipeline – Docker Compose
-# Orchestrates all services: python-api, nodejs-fallback, mysql, streamlit
-# Fill in .env (copy from .env.example) before running
-# ─────────────────────────────────────────────────────────────────
-
-networks:
-  finance-network:
-    driver: bridge
-
-volumes:
-  mysql_data:
+# Local development. Production runs on Google Cloud (see infra/README.md).
+#
+#   docker compose up dashboard              # dashboard on synthetic demo data, http://localhost:8501
+#   docker compose run --rm finpipe check    # validate the real sheet, writes nothing
+#
+# finpipe uses your gcloud login: gcloud auth application-default login
+#   --scopes=https://www.googleapis.com/auth/spreadsheets.readonly,https://www.googleapis.com/auth/cloud-platform
 
 services:
-
-  # ── PRIMARY INGESTION ─────────────────────────────────────────
-  python-api:
-    build:
-      context: ./ingestion/python_api
-      dockerfile: Dockerfile
-    ports:
-      - "${PYTHON_API_PORT:-8000}:8000"
-    env_file: .env
-    networks:
-      - finance-network
-    volumes:
-      - ./credentials:/app/credentials:ro
-      - ./ingestion/pipeline_manifest.json:/app/pipeline_manifest.json:ro
-    environment:
-      MANIFEST_PATH: /app/pipeline_manifest.json
-    # TODO: add healthcheck once FastAPI app is implemented
-
-  # ── FALLBACK INGESTION ────────────────────────────────────────
-  nodejs-fallback:
-    build:
-      context: ./ingestion/nodejs_fallback
-      dockerfile: Dockerfile
-    ports:
-      - "${NODE_API_PORT:-3000}:3000"
-    env_file: .env
-    environment:
-      GOOGLE_SHEETS_CREDENTIALS_LOCAL: ""
-      GOOGLE_APPLICATION_CREDENTIALS_LOCAL: ""
-      MANIFEST_PATH: /app/pipeline_manifest.json
-    networks:
-      - finance-network
-    volumes:
-      - ./credentials:/app/credentials:ro
-      - ./ingestion/pipeline_manifest.json:/app/pipeline_manifest.json:ro
-    # TODO: add healthcheck once Express app is implemented
-
-  # ── DATABASE ──────────────────────────────────────────────────
-  mysql:
-    image: mysql:8.0
-    restart: always
-    ports:
-      - "${MYSQL_PORT:-3307}:3306"
-    environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD}
-      MYSQL_DATABASE: ${MYSQL_DATABASE}
-      MYSQL_USER: ${MYSQL_USER}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
-    volumes:
-      - mysql_data:/var/lib/mysql
-      - ./database/schema/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
-    networks:
-      - finance-network
-
-  # ── VISUALIZATION ─────────────────────────────────────────────
-  streamlit:
+  dashboard:
     build:
       context: ./visualization/streamlit_app
-      dockerfile: Dockerfile
     ports:
-      - "${STREAMLIT_PORT:-8501}:8501"
-    env_file: .env
-    networks:
-      - finance-network
-    depends_on:
-      - mysql
-    # TODO: add healthcheck once Streamlit app is implemented
+      - "8501:8080"
+    environment:
+      FINDASH_FIXTURES: /app/demo
+      DASHBOARD_AUTH: "off"
+    volumes:
+      - ./visualization/streamlit_app/demo:/app/demo:ro
 
-  # ── BATCH PIPELINE (v2) ───────────────────────────────────────
-  # Same image as the Cloud Run Job. Not started by `docker compose up`:
-  #   docker compose run --rm finpipe check     # validate the sheet, write nothing
-  #   docker compose run --rm finpipe run       # full run against GCP_PROJECT
-  # Credentials: GOOGLE_APPLICATION_CREDENTIALS in .env pointing to /app/credentials/<key>.json,
-  # or mount your gcloud ADC directory instead.
   finpipe:
     build:
       context: .
       dockerfile: finpipe/Dockerfile
     profiles: ["batch"]
-    env_file: .env
+    environment:
+      SHEET_ID: ${SHEET_ID:-}
+      GCP_PROJECT: ${GCP_PROJECT:-}
+      GCS_BUCKET: ${GCS_BUCKET:-}
+      GOOGLE_APPLICATION_CREDENTIALS: /gcloud/application_default_credentials.json
     volumes:
-      - ./credentials:/app/credentials:ro
+      - ${HOME}/.config/gcloud:/gcloud:ro
     command: ["check"]
