@@ -66,7 +66,7 @@ def optional_table(name: str) -> pd.DataFrame:
 def last_refresh() -> str | None:
     """When the nightly pipeline last finished successfully (ICT)."""
     if _fixture_dir():
-        return "fixture data"
+        return "sample data (not real)"
     rows = list(_client().query(
         "select max(finished_at) as t from ops.pipeline_runs where status = 'ok'").result())
     t = rows[0]["t"] if rows else None

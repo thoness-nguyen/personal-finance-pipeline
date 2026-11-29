@@ -448,21 +448,21 @@ Retired: `etl_pipeline.yml` (cron moves to Cloud Scheduler), `dbt_run.yml` (fold
 - Looker Studio "Ops" mini page: last run, rejects trend.
 - Telegram on any failure.
 
-## 14. Repository layout (target)
+## 14. Repository layout
 
 ```
-apps_script/              Code.gs, appsscript.json (clasp)
-finpipe/                  Python package + Dockerfile (replaces ingestion/python_api)
-  src/finpipe/{extract,contracts,snapshot,load,alerts,migrate,cli}.py
-  tests/
-finbot/                   Node/TS Telegram bot + Dockerfile (replaces ingestion/nodejs_fallback)
-transformation/dbt_project/   dbt-bigquery: staging/ core/ marts/ ml/ tests/ macros/
-visualization/streamlit_app/  BigQuery client
-infra/terraform/
-docs/technical-design.md, docs/looker-studio-v2.md, docs/adr/
-legacy/mysql/             init.sql + old loaders (kept for reference until Phase 3 done)
-docker-compose.yml        local dev: finpipe, finbot, streamlit against dev_* datasets
+apps_script/                  In-sheet automation (TXN_ID, dropdowns, Ver1.1 converter) + parity test
+finpipe/                      Nightly batch job (Python): extract, contracts, snapshot, load, dbt, alerts
+transformation/dbt/           dbt-bigquery: staging/ core/ marts/ reporting/ ml/; ci/ (DuckDB runner, demo data)
+finbot/                       Telegram bot (Node/TypeScript)
+visualization/streamlit_app/  Dashboard (Streamlit) + demo/ synthetic dataset
+infra/                        terraform/, bootstrap.sh, setup_telegram.sh, setup_dashboard.sh
+docs/                         technical-design.md, adr/, looker-studio-v2.md, images/
+docker-compose.yml            local: dashboard on demo data; finpipe check against the real sheet
 ```
+
+The v1 code (FastAPI/Node ingestion, MySQL, laptop sync, MySQL dbt project) was removed in
+Phase 7 and remains in git history.
 
 ## 15. Delivery plan
 
@@ -474,8 +474,8 @@ docker-compose.yml        local dev: finpipe, finbot, streamlit against dev_* da
 | **3. Models** ✅ | dbt-bigquery staging/core/marts run by the nightly job; CI runs every model and test on DuckDB with a synthetic fixture (`transformation/dbt/README.md`) | Budget vs actual matches a manual check for Oct + Nov 2026 |
 | **4. Control** ✅ | finbot (entry + commands, `finbot/README.md`), alerts engine in finpipe, digest after each nightly run, `infra/setup_telegram.sh` | 1 week of digests received; entry via Telegram works |
 | **5. Dashboards** ✅ | `rpt_*` reporting tables (one per page); Streamlit dashboard on Cloud Run with Google sign-in (`visualization/streamlit_app`), tested headless in CI; optional Looker Studio guide `docs/looker-studio-v2.md` | Old report retired |
-| **6. Prediction** ✅ code | ARIMA_PLUS monthly and daily (VN holidays) forecasts, model month-end projection, daily anomalies, leave-one-out unusual entries; Telegram: digest projection, unusual-entry alerts, monthly advice; dashboard forecast band | Forecast page live; monthly advice message |
-| **7. Clean-up** | Remove MySQL/FastAPI/legacy workflows, README rewrite, ADRs | Repo reflects this design |
+| **6. Prediction** ✅ | ARIMA_PLUS monthly and daily (VN holidays) forecasts, model month-end projection, daily anomalies, leave-one-out unusual entries; Telegram: digest projection, unusual-entry alerts, monthly advice; dashboard forecast band | Forecast page live; monthly advice message |
+| **7. Clean-up** ✅ code | v1 code and workflows removed; portfolio README; ADRs (`docs/adr/`); synthetic demo dataset and screenshots | Repo reflects this design |
 
 Each phase becomes a milestone on the GitHub Project board; table rows map to issues.
 

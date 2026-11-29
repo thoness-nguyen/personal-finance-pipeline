@@ -1,5 +1,5 @@
 # dbt project for the BigQuery warehouse (docs/technical-design.md section 7).
-# The older MySQL project in ../dbt_project is legacy and retires after Phase 3.
+# (v1 used MySQL + a separate dbt project; see git history before the v2 rewrite.)
 name: finance
 version: "2.0.0"
 config-version: 2

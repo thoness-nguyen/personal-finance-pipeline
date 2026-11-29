@@ -21,5 +21,8 @@ try:
     refreshed = last_refresh()
 except Exception:  # the page still works if the run log can't be read
     refreshed = None
-st.sidebar.caption(f"Data as of {refreshed}" if refreshed else "Data refreshes nightly at 22:00")
+if refreshed and refreshed.startswith("sample"):
+    st.sidebar.caption("Showing sample data (not real)")
+else:
+    st.sidebar.caption(f"Data as of {refreshed}" if refreshed else "Data refreshes nightly at 22:00")
 nav.run()
