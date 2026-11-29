@@ -25,3 +25,8 @@ def test_heatmap_and_combo():
     trend = pd.DataFrame({"month_start": pd.to_datetime(["2026-05-01"]), "fixed_spend": [1], "extra_spend": [2],
                           "income": [5], "spend_3m_avg": [3]})
     assert [t.name for t in income_vs_spend(trend).data] == ["Fixed", "Extra", "Income", "Spend (3-mo avg)"]
+
+
+def test_sign_in_dependencies_are_installed():
+    """st.login imports Authlib's Starlette client, which needs httpx (missing it gave a 500 on /auth/login)."""
+    import authlib.integrations.starlette_client  # noqa: F401
