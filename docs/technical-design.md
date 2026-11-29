@@ -114,7 +114,7 @@ Existing columns A–J keep their positions; new columns are appended so nothing
 |---|---|---|---|
 | A | DATE | date | Sheet format `yyyy-mm-dd`; pipeline reads serials (no M/D ambiguity) |
 | B | ACCOUNT | enum | from MASTERLIST `Accounts` |
-| C | TRANSACTION_TYPE | enum | income, expense, transfer_out, credit_purchase, credit_payment, loan_given, loan_received, loan_repayment_in, loan_repayment_out |
+| C | TRANSACTION_TYPE | enum | income, expense, refund, transfer_out, credit_purchase, credit_payment, loan_given, loan_received, loan_repayment_in, loan_repayment_out |
 | D | SPENDING_TYPE | enum | **required** for expense/credit_purchase; **blank** otherwise |
 | E | CATEGORY | enum | MASTERLIST |
 | F | SUB_CATEGORY | enum | must belong to CATEGORY |
@@ -139,6 +139,7 @@ Existing columns A–J keep their positions; new columns are appended so nothing
 | transfer_out | savings/expense | bank_transfer | blank | Savings & Investing › Monthly Transfer |
 | loan_* | any | any | blank | Debt › Lend out / Borrow / Repay… |
 | income | savings/expense | any | blank | Income › * |
+| refund | savings/expense | any | blank | the category of the original spend (flatmates' rent share, trip refund, company reimbursement) |
 
 ### 5.2 Configuration tabs
 
@@ -180,7 +181,8 @@ Initial values (from owner answers and spending history; base salary ≈ 38M fro
 
 - `onEdit`: stamp `TXN_ID` if empty, set `UPDATED_AT`, set `ENTRY_SOURCE=sheet`.
 - **Dependent dropdown without helper tab**: on CATEGORY edit, set data validation of SUB_CATEGORY in that row to the MASTERLIST subset. Replaces the 25k-row `DEPENDENT-DROPDOWN` tab.
-- `backfillIds()`: one-off stamping of existing rows.
+- `setupV13()` (Finance menu): idempotent one-off setup: headers, `TXN_ID` backfill (`T` + date + row), account dropdowns with the investment account, `refund` type, `Sinking_Funds` and `Settings` tabs.
+- `migrateVer11()` (Finance menu): builds `Daily_Expense_Ver1.1_std` (§10) inside the sheet, so no personal data passes through other systems.
 
 ### 5.4 Telegram bot — `finbot` (Node/TS, Cloud Run service, webhook)
 
@@ -275,6 +277,7 @@ flowchart LR
 |---|---|---|---|
 | income | + | no | `is_bonus` = income above rolling base salary |
 | expense | − | **yes** | |
+| refund | + | **reduces** spend in its category | flatmates' rent share, refunds, reimbursements |
 | credit_purchase | 0 (card liability +) | **yes**, on purchase date | |
 | credit_payment | − (card liability −) | no | category ignored. This fixes the double counting |
 | transfer_out | − on account, + on TO_ACCOUNT | no | mirrored row generated |
@@ -365,7 +368,7 @@ Kept as the "data science" front-end (forecast exploration, what-if budget simul
 
 ## 10. Migration of Ver1.1 (Oct 2023 – Apr 2026)
 
-`finpipe migrate-v11` produces a reviewable tab `Daily_Expense_Ver1.1_std` in the v1.3 layout with an extra `MIGRATION_NOTE` / `NEEDS_REVIEW` column. Originals are never modified.
+`finpipe.migrate_v11` (Python, reference) and `apps_script/Migrate.js` (same rules, run from the sheet's Finance menu) produce a reviewable tab `Daily_Expense_Ver1.1_std` in the v1.3 layout with an extra `MIGRATION_NOTE` / `NEEDS_REVIEW` column. Originals are never modified.
 
 | Ver1.1 | → v1.3 |
 |---|---|
@@ -383,7 +386,9 @@ Kept as the "data science" front-end (forecast exploration, what-if budget simul
 | Debt Payments › Computer Science Degree / Courses | Education › Degree / Courses |
 | Lend money › Borrow From (out) | `loan_given`, COUNTERPARTY from note |
 | Lend money › Pay For (in) | `loan_repayment_in`, COUNTERPARTY from note |
-| Note "Reimbursement From Company" | `income` › Others |
+| Note "Reimbursement From Company" | `refund` › Education › Courses *(NEEDS_REVIEW)* |
+| Inflows on Housing (flatmates' rent share), Entertainment (trip refunds) | `refund` on the mapped category |
+| Inflows with notes "Me cho", "Mom" | `income` › From Mom |
 | Savings & Investing › Stocks | `transfer_out`, TO_ACCOUNT investment *(NEEDS_REVIEW)* |
 
 Known reconciliation items flagged for review: Oct 2025 "LOST (un-logical paysheet)" 11M; Ver1.2 `credit_purchase` rows on ACB/bank_transfer (17 rows); Ver1.2 `credit_payment` rows categorized Education.

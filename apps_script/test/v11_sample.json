@@ -1,0 +1,205 @@
+[
+[
+"DATE",
+"CATEGORY",
+"SUB_CATEGORY",
+"TYPE_PAYMENT",
+"INPUT",
+"OUTPUT",
+"BALANCE",
+"AMOUNT_BALANCE",
+"NOTE"
+],
+[
+"10/1/2023",
+"Debt Payments",
+"Personal Loans",
+"Loan",
+"6,000,000",
+"",
+"",
+"",
+""
+],
+[
+"10/1/2023",
+"Food",
+"Daily meals",
+"Income",
+"",
+"61,000",
+"(61,000)",
+"",
+""
+],
+[
+"10/2/2023",
+"Entertainment",
+"Drinks",
+"Monthly Expense",
+"",
+"35,000",
+"",
+"",
+""
+],
+[
+"10/3/2023",
+"Entertainment",
+"wasteful",
+"Extra F Save",
+"",
+"120,000",
+"",
+"",
+""
+],
+[
+"11/1/2023",
+"Household Expenses",
+"Rent/Mortgage",
+"Others",
+"4,000,000",
+"",
+"",
+"",
+"Rental from flatmate"
+],
+[
+"11/17/2023",
+"Personal Care",
+"Others",
+"Credit",
+"",
+"12,000,000",
+"",
+"",
+"Laptop"
+],
+[
+"8/23/2024",
+"Lend money",
+"Borrow From",
+"Income",
+"",
+"700,000",
+"",
+"",
+"Cho a3 muon"
+],
+[
+"9/11/2024",
+"Lend money",
+"Pay For",
+"Income",
+"500,000",
+"",
+"",
+"",
+"A3 tra no"
+],
+[
+"9/1/2024",
+"Debt Payments",
+"Paid Back (Momo, Bank)",
+"Income",
+"",
+"557,000",
+"",
+"",
+"Credit Card SCB"
+],
+[
+"10/1/2024",
+"Debt Payments",
+"Paid Back (Momo, Bank)",
+"Income",
+"",
+"528,000",
+"",
+"",
+""
+],
+[
+"9/7/2024",
+"Savings & Investing",
+"Stocks",
+"Income",
+"",
+"1,000,000",
+"",
+"",
+"Mutal Funds"
+],
+[
+"2/12/2025",
+"Savings & Investing",
+"Others",
+"Monthly Expense",
+"",
+"800,000",
+"",
+"",
+"Trek trip"
+],
+[
+"11/3/2024",
+"Miscellaneous",
+"Others",
+"Income",
+"35,000",
+"",
+"",
+"",
+"Me cho"
+],
+[
+"1/6/2026",
+"Education",
+"Computer Science Degree",
+"Credit",
+"",
+"12,932,926",
+"",
+"",
+"Use Credit card"
+],
+[
+"2/2/2026",
+"Debt Payments",
+"Computer Science Degree",
+"Extra F Save",
+"",
+"4,000,000",
+"",
+"",
+"Pay for Credit card"
+],
+[
+"11/30/2025",
+"Debt Payments",
+"Courses/Workshops",
+"Extra F Save",
+"",
+"5,231,995",
+"",
+"",
+"Reimbursement From Company"
+],
+[
+"8/30/2024",
+"Lend money",
+"Borrow From",
+"Income",
+"",
+"500,000",
+"",
+"",
+"Tour PT: cho GHUY muon"
+],
+[],
+[
+"",
+"Food & Drinks"
+]
+]
