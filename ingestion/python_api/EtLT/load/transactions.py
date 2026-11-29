@@ -12,7 +12,9 @@ from io import BytesIO
 
 import pandas as pd
 
-from EtLT.load.db_helpers import get_connection, _build_lookup_maps, _resolve, _parse_amount
+from EtLT.load.db_helpers import (
+    get_connection, _build_lookup_maps, _resolve, _parse_amount, _pair_key, _parse_bool,
+)
 from EtLT.staging.gcs_service import download_from_gcs
 
 _PROCESSED_BLOB = "processed/expenses_cleaned.csv"
@@ -89,7 +91,8 @@ def load() -> int:
                 category_id    = _resolve(maps["category"],
                                           str(row.get("category", "")), "category")
                 subcategory_id = _resolve(maps["subcategory"],
-                                          str(row.get("sub_category", "")), "subcategory")
+                                          _pair_key(row.get("category"), row.get("sub_category")),
+                                          "category|subcategory")
 
                 plan_id = None
                 if txn_date:
@@ -99,7 +102,10 @@ def load() -> int:
                     except Exception:
                         pass
 
-                regret = str(row.get("regret", "")).strip().lower() in ("true", "1", "yes")
+                # Sheet header is "REGRETTED?" (normalized to "regretted?").
+                regret = _parse_bool(
+                    row.get("regretted?", row.get("regretted", row.get("regret")))
+                )
 
                 data.append((
                     txn_date,

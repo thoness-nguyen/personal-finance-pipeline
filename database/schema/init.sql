@@ -140,6 +140,7 @@ CREATE TABLE IF NOT EXISTS transactions (
   -- Allowed values for transaction_type:
   --   income           = salary, mom gives you money, any inflow
   --   expense          = cash / momo spend
+  --   refund           = money back against a spend (flatmate's rent share, refunds)
   --   transfer_out     = move money out of THIS account (savings -> expense account)
   --   transfer_in      = receive a transfer INTO this account
   --   credit_purchase  = buy with credit card; counts for budget but NOT cash yet
@@ -151,6 +152,7 @@ CREATE TABLE IF NOT EXISTS transactions (
   transaction_type ENUM(
     'income',
     'expense',
+    'refund',
     'transfer_out',
     'transfer_in',
     'credit_purchase',
@@ -203,6 +205,7 @@ SELECT a.account_id,
       CASE
         WHEN t.transaction_type IN (
           'income',
+          'refund',
           'transfer_in',
           'loan_received',
           'loan_repayment_in'
@@ -399,7 +402,7 @@ SELECT category_id,
   s.name
 FROM categories,
   (
-    SELECT 'Gym Membership' name
+    SELECT 'Gym' name
     UNION ALL
     SELECT 'Haircut'
     UNION ALL
@@ -474,9 +477,9 @@ SELECT category_id,
   s.name
 FROM categories,
   (
-    SELECT 'Mom Allowance' name
+    SELECT 'Mom allowance' name
     UNION ALL
-    SELECT 'Family Extra'
+    SELECT 'Family extra'
     UNION ALL
     SELECT 'Others'
   ) s
@@ -493,9 +496,9 @@ SELECT category_id,
   s.name
 FROM categories,
   (
-    SELECT 'Lend to Friends' name
+    SELECT 'Lend out' name
     UNION ALL
-    SELECT 'Borrow from Others'
+    SELECT 'Borrow'
     UNION ALL
     SELECT 'Repay (Momo)'
     UNION ALL

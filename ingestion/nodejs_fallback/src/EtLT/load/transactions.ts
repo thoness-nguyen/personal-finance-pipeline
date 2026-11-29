@@ -10,7 +10,7 @@
 
 import Papa from "papaparse";
 import { downloadCsvFromGCS } from "../staging/GcsService";
-import { getConnection, buildLookupMaps, resolve, parseAmount } from "./DbHelpers";
+import { getConnection, buildLookupMaps, resolve, parseAmount, pairKey } from "./DbHelpers";
 
 const PROCESSED_BLOB = "processed/expenses_cleaned.csv";
 
@@ -80,7 +80,7 @@ export async function load(): Promise<number> {
 
       const account_id     = resolve(maps.account,     row.account      ?? "", "account");
       const category_id    = resolve(maps.category,    row.category     ?? "", "category");
-      const subcategory_id = resolve(maps.subcategory, row.sub_category ?? "", "subcategory");
+      const subcategory_id = resolve(maps.subcategory, pairKey(row.category, row.sub_category), "category|subcategory");
 
       let plan_id: number | null = null;
       const d = new Date(row.date);
@@ -89,7 +89,7 @@ export async function load(): Promise<number> {
         plan_id = maps.plan[planKey] ?? null;
       }
 
-      const regret = ["true", "1", "yes"].includes(String(row.regret ?? "").trim().toLowerCase());
+      const regret = ["true", "1", "yes"].includes(String(row["regretted?"] ?? row.regretted ?? row.regret ?? "").trim().toLowerCase());
 
       await conn.execute(SQL, [
         row.date             ?? null,

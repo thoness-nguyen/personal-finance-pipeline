@@ -88,7 +88,12 @@ function topologicalOrder(sources: Source[]): Source[] {
 
 export async function runSource(source: Source): Promise<SourceResult> {
   const sid       = source.id;
-  const sheetId   = source.sheet_id
+  // Manifest values may reference env vars, e.g. "${SHEET_ID}" (repo is public).
+  const sheetId   = source.sheet_id.replace(/\$\{(\w+)\}/g, (_, name) => {
+    const value = process.env[name];
+    if (!value) throw new Error(`Env var ${name} referenced in manifest is not set`);
+    return value;
+  });
   const sheetName = source.sheet_name;
 
   // E — Extract

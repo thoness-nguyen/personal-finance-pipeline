@@ -33,6 +33,15 @@ def get_connection() -> pymysql.Connection:
 
 # ─── Lookup helpers ───────────────────────────────────────────────────────────
 
+def _pair_key(category, subcategory) -> str:
+    """Lookup key for a subcategory scoped to its parent category."""
+    return f"{str(category or '').strip().lower()}|{str(subcategory or '').strip().lower()}"
+
+
+def _parse_bool(value) -> bool:
+    return str(value if value is not None else "").strip().lower() in ("true", "1", "yes")
+
+
 def _build_lookup_maps(cursor) -> dict:
     """
     Load reference tables once per call and return name→id dicts.
@@ -47,9 +56,16 @@ def _build_lookup_maps(cursor) -> dict:
     categories = {r["category_name"].strip().lower(): r["category_id"]
                   for r in cursor.fetchall()}
 
-    cursor.execute("SELECT subcategory_id, subcategory_name FROM subcategories")
-    subcategories = {r["subcategory_name"].strip().lower(): r["subcategory_id"]
-                     for r in cursor.fetchall()}
+    # Subcategory names repeat across categories (e.g. "Others" exists under
+    # many parents), so the key must be the (category, subcategory) pair.
+    cursor.execute(
+        "SELECT s.subcategory_id, s.subcategory_name, c.category_name "
+        "FROM subcategories s JOIN categories c ON s.category_id = c.category_id"
+    )
+    subcategories = {
+        _pair_key(r["category_name"], r["subcategory_name"]): r["subcategory_id"]
+        for r in cursor.fetchall()
+    }
 
     cursor.execute("SELECT plan_id, plan_year, plan_month FROM monthly_plans")
     plans = {(r["plan_year"], r["plan_month"]): r["plan_id"]
@@ -65,7 +81,7 @@ def _build_lookup_maps(cursor) -> dict:
 
 def _resolve(lookup_map: dict, key: str, context: str):
     """Case-insensitive name → id.  Returns None and prints a warning if missing."""
-    if not key or str(key).strip() == "":
+    if not key or str(key).strip() == "" or str(key).strip().endswith("|"):
         return None
     result = lookup_map.get(str(key).strip().lower())
     if result is None:

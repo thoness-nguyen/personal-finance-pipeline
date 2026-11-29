@@ -79,7 +79,3 @@ jobs:
       - name: Run dbt build
         working-directory: transformation/dbt_project
         run: dbt build
-
-      - name: Run dbt tests
-        working-directory: transformation/dbt_project
-        run: dbt test
