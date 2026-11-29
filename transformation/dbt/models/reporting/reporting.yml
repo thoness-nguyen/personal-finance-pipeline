@@ -1,0 +1,23 @@
+version: 2
+
+models:
+  - name: rpt_kpi_month
+    description: "Headline numbers for this month (one row)."
+    tests:
+      - single_row
+  - name: rpt_monthly_trend
+    columns:
+      - name: month_start
+        tests: [unique, not_null]
+  - name: rpt_budget_vs_actual
+    tests:
+      - unique_combination:
+          columns: [month_start, category]
+  - name: rpt_transactions
+    columns:
+      - name: txn_id
+        tests: [unique, not_null]
+  - name: rpt_category_month
+    tests:
+      - unique_combination:
+          columns: [month_start, category]

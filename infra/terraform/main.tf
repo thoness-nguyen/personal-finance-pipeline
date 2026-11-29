@@ -40,10 +40,10 @@ resource "google_artifact_registry_repository" "images" {
 
   cleanup_policy_dry_run = false
   cleanup_policies {
-    id     = "keep-latest-3"
+    id     = "keep-latest-2"
     action = "KEEP"
     most_recent_versions {
-      keep_count = 3
+      keep_count = 2
     }
   }
   cleanup_policies {

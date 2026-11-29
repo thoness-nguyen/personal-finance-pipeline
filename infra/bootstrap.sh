@@ -32,6 +32,11 @@ if [[ ! -f "${TF_DIR}/terraform.tfvars" ]]; then
   sed -i "s|^project_id .*|project_id  = \"${PROJECT}\"|; s|^region .*|region      = \"${REGION}\"|" "${TF_DIR}/terraform.tfvars"
 fi
 
+if ! grep -q '^owner_email' "${TF_DIR}/terraform.tfvars"; then
+  read -r -p "Your Google account email (the only account allowed into the dashboard): " OWNER_EMAIL
+  printf 'owner_email = "%s"\n' "${OWNER_EMAIL}" >> "${TF_DIR}/terraform.tfvars"
+fi
+
 # Cloud Shell's `terraform` is only a placeholder, so use a pinned binary in $HOME.
 TF_VERSION="1.9.8"
 TF_BIN="${HOME}/.local/bin/terraform-${TF_VERSION}"
@@ -63,6 +68,7 @@ cat <<MSG
     and as *Editor* with (Telegram bot):      ${SHARE_WITH_BOT}
  2. In GitHub: Settings > Secrets and variables > Actions > Variables, add:
 ${GH_VARS}
-Then run the "Deploy finpipe" and "Deploy finbot" workflows (Actions tab),
-and finally: bash infra/setup_telegram.sh
+Then run the "Deploy finpipe", "Deploy finbot" and "Deploy dashboard" workflows (Actions tab),
+and finally: bash infra/setup_telegram.sh  and  bash infra/setup_dashboard.sh
+Dashboard: $("${TF_BIN}" output -raw dashboard_url)
 MSG

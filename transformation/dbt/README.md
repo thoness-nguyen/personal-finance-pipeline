@@ -9,6 +9,7 @@ keep the previous day's numbers. Results are logged in `ops.pipeline_runs` (sour
 | staging (views) | `staging` | `stg_transactions` (both sheet versions), `stg_categories`, `stg_plan_items`, `stg_monthly_plans`, `stg_sinking_funds`, `stg_settings` |
 | core (tables) | `core` | `fct_transactions`, `dim_date`, `dim_category`, `int_plan_items_filled` |
 | marts (tables) | `marts` | `mart_monthly_summary`, `mart_budget_vs_actual_monthly`, `mart_envelope_status_mtd`, `mart_credit_monthly`, `mart_loans_by_counterparty`, `mart_sinking_funds`, `mart_category_trends` |
+| reporting (tables) | `marts` | `rpt_kpi_month`, `rpt_monthly_trend`, `rpt_budget_vs_actual`, `rpt_transactions`, `rpt_category_month`: one per dashboard page, see `docs/looker-studio-v2.md` |
 
 Key rules (in `fct_transactions`):
 

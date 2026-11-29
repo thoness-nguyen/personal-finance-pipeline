@@ -59,3 +59,8 @@ variable "budget_amount_usd" {
   type    = number
   default = 1
 }
+
+variable "owner_email" {
+  type        = string
+  description = "Google account allowed to sign in to the dashboard (kept in terraform.tfvars)"
+}
