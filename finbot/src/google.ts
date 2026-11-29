@@ -14,6 +14,15 @@ async function call<T = any>(url: string, method = "GET", data?: unknown): Promi
 }
 
 const SHEETS = "https://sheets.googleapis.com/v4/spreadsheets";
+
+/** 1-based row after the last non-empty cell of column A (values from a values.get of A:A). */
+export function nextEmptyRow(columnA: unknown[][]): number {
+  let last = 0;
+  columnA.forEach((r, i) => {
+    if (r && r.length && String(r[0]).trim() !== "") last = i + 1;
+  });
+  return last + 1;
+}
 const SHEETS_EPOCH_MS = Date.UTC(1899, 11, 30);
 
 export class SheetStore implements Store {
@@ -23,14 +32,17 @@ export class SheetStore implements Store {
     return encodeURIComponent(`'${this.tab}'!${a1}`);
   }
 
+  // Not values.append: Sheets guesses the "table" from any filled cells, and stray cells
+  // far below the data (e.g. a category left in column E) made it write to the wrong row
+  // and columns. We find the last dated row ourselves and write A:O of the next row.
   async appendRow(values: Cell[]): Promise<number> {
-    const res = await call(
-      `${SHEETS}/${this.sheetId}/values/${this.range("A:O")}:append` +
-        "?valueInputOption=USER_ENTERED&insertDataOption=OVERWRITE",
-      "POST", { values: [values] });
-    const m = String(res.updates?.updatedRange ?? "").match(/![A-Z]+(\d+)/);
-    if (!m) throw new Error(`unexpected append response: ${JSON.stringify(res.updates)}`);
-    return Number(m[1]);
+    const col = await call(`${SHEETS}/${this.sheetId}/values/${this.range("A:A")}`);
+    const row = nextEmptyRow(col.values ?? []);
+    const k = await this.rowTxnId(row);
+    if (k) throw new Error(`row ${row} already has TXN_ID ${k}; not overwriting`);
+    await call(`${SHEETS}/${this.sheetId}/values/${this.range(`A${row}:O${row}`)}?valueInputOption=USER_ENTERED`,
+      "PUT", { values: [values] });
+    return row;
   }
 
   async rowTxnId(row: number): Promise<string> {
