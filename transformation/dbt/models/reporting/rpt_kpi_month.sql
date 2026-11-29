@@ -13,6 +13,7 @@ summary as (select * from {{ ref('mart_monthly_summary') }}),
 env as (
     select
         sum(if(category not in {{ non_spend }}, budgeted, 0)) as spend_budget,
+        sum(if(category not in {{ non_spend }} and budgeted > 0, spent_mtd, 0)) as budgeted_spent,
         sum(if(category not in {{ non_spend }}, projected_eom, 0)) as projected_spend,
         countif(status = 'over') as envelopes_over,
         countif(status in ('warn', 'projected_over')) as envelopes_at_risk
@@ -42,7 +43,9 @@ select
     s.savings_rate,
     s.extra_share,
     env.spend_budget,
-    safe_divide(coalesce(s.spend, 0), nullif(env.spend_budget, 0)) as budget_used_pct,
+    env.budgeted_spent,
+    -- spending in categories that have an envelope vs those envelopes (unbudgeted spend excluded)
+    safe_divide(env.budgeted_spent, nullif(env.spend_budget, 0)) as budget_used_pct,
     env.projected_spend,
     safe_divide(env.projected_spend, nullif(env.spend_budget, 0)) as projected_vs_budget,
     env.envelopes_over,

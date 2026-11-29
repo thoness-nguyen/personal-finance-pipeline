@@ -12,6 +12,10 @@ output "finbot_url" {
   value = google_cloud_run_v2_service.finbot.uri
 }
 
+output "dashboard_url" {
+  value = google_cloud_run_v2_service.dashboard.uri
+}
+
 output "github_variables" {
   description = "Set these as GitHub repository variables (Settings > Secrets and variables > Actions > Variables)"
   value = {

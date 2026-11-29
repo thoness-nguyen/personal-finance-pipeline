@@ -8,9 +8,10 @@ Everything runs in project `budget-manage-1`, region `asia-southeast1` (same as 
 | Cloud Run Job `finpipe` | Daily batch: sheet → GCS snapshots → BigQuery `raw` → `dbt build` (staging, core, marts) |
 | Cloud Scheduler `finpipe-daily` | Starts the job at 22:00 Asia/Ho_Chi_Minh |
 | Cloud Run service `finbot` | Telegram bot (webhook), see `finbot/README.md` |
+| Cloud Run service `dashboard` | Streamlit dashboard, Google sign-in for one account, see `visualization/streamlit_app/README.md` |
 | Secret Manager `telegram-*` | Bot token, chat id, webhook secret (values added by `setup_telegram.sh`) |
 | BigQuery datasets `raw`, `staging`, `core`, `marts`, `ml`, `ops` | Warehouse |
-| Artifact Registry `finpipe` | Container images (keeps the latest 3) |
+| Artifact Registry `finpipe` | Container images (keeps the latest 2 of each) |
 | Service accounts `finpipe-job`, `finpipe-scheduler`, `github-deployer` | Least-privilege identities |
 | Workload Identity pool `github` | Keyless deploys, only from `main` of this repo |
 
@@ -48,6 +49,16 @@ Until step 5, the job uses Google's sample image, so a scheduled run does nothin
 From then on: send expenses to the bot; after each nightly run (~22:05) you get the digest
 and any new alerts (each alert once per month, logged in `ops.alert_log`).
 
+## Dashboard (about 10 minutes)
+
+1. Cloud Shell: `cd personal-finance-pipeline && git pull && bash infra/bootstrap.sh`.
+   It asks once for your Google account email (the only account allowed in), then `yes`.
+2. GitHub **Actions → Deploy dashboard → Run workflow**.
+3. Cloud Shell: `bash infra/setup_dashboard.sh`. It prints the exact steps to create a Google
+   sign-in client (consent screen in "Testing" with you as test user, a "Web application"
+   client with the redirect URI it shows), then asks for the Client ID and, hidden, the secret.
+4. Open the dashboard URL that bootstrap printed and sign in.
+
 ## Checking a run
 
 ```sql
@@ -77,6 +88,7 @@ gives the local credentials `check` needs.
 
 ## Cost
 
-All within free tiers except Singapore storage (~$0.002/month for < 100 MB). Load jobs
+All within free tiers except Singapore storage (~$0.002/month for < 100 MB) and
+container images above Artifact Registry's 0.5 GB free storage (a few cents a month). Load jobs
 are free; queries in Phase 2 touch only the run log. Set `billing_account_id` in
 `terraform.tfvars` to add a $1 budget alert.

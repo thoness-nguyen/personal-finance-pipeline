@@ -14,6 +14,7 @@ python ci/duckdb_run.py ci/fixture_raw.json --today 2026-05-20 \
   --check "select status = 'ok' and safe_to_spend_per_day = 283333 from marts.mart_envelope_status_mtd where category = 'Food & Drinks'" \
   --check "select actual = 1000000 and pct_used = 1 from marts.mart_budget_vs_actual_monthly where category = 'Savings & Investing' and month_start = date '2026-05-01'" \
   --check "select count(*) = 2 from core.fct_transactions where txn_id like 'T2026050100007%'" \
+  --check "select budgeted_spent = 11900000 and abs(budget_used_pct - 0.85) < 0.0001 from marts.rpt_kpi_month" \
   --check "select spend_budget = 14000000 and projected_spend = 12730000 and prev_month_spend = 200000 and envelopes_over = 1 from marts.rpt_kpi_month" \
   --check "select count(*) = 13 and sum(spend_amount) = 12600000 and sum(case when is_spending then 1 else 0 end) = 7 from marts.rpt_transactions" \
   --check "select spend_budget = 14000000 and cumulative_net_saved = 19800000 + 17600000 from marts.rpt_monthly_trend where month_start = date '2026-05-01'" \

@@ -3,4 +3,5 @@ project_id  = "budget-manage-1"
 region      = "asia-southeast1"
 bucket_name = "expense-data-lake-dev"
 sheet_id    = "<your sheet id>"
+owner_email = "<your google account email>"
 # billing_account_id = "XXXXXX-XXXXXX-XXXXXX"  # optional: $1 budget alert

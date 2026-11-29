@@ -150,7 +150,6 @@ FACT_QUERIES = {
                  f"and to_account = '{ACC_EXPENSE}' "
                  "and month_start = date_trunc(current_date('Asia/Ho_Chi_Minh'), month)",
     "sinking": "select * from marts.mart_sinking_funds",
-    "card": "select running_outstanding from marts.mart_credit_monthly order by month_start desc limit 1",
     "issues": "select severity, count(*) as n from raw.validation_issues "
               "where snapshot_date = current_date('Asia/Ho_Chi_Minh') group by severity",
     "sent": "select dedup_key from ops.alert_log "
@@ -170,7 +169,8 @@ def gather(query, today: date) -> tuple[Facts, set[str]]:
         bonus_savings_pct=settings.get("bonus_savings_pct") or 0.5,
         transfers_to_expense_this_month=r["transfers"][0]["n"] if r["transfers"] else 0,
         sinking_funds=r["sinking"],
-        card_outstanding=r["card"][0]["running_outstanding"] if r["card"] else None,
+        # Card balance is not reported yet: the history has no reliable starting balance.
+        card_outstanding=None,
         issues_today={x["severity"]: x["n"] for x in r["issues"]},
     )
     return facts, {x["dedup_key"] for x in r["sent"]}
