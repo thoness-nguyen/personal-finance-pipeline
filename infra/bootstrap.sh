@@ -32,15 +32,34 @@ if [[ ! -f "${TF_DIR}/terraform.tfvars" ]]; then
   sed -i "s|^project_id .*|project_id  = \"${PROJECT}\"|; s|^region .*|region      = \"${REGION}\"|" "${TF_DIR}/terraform.tfvars"
 fi
 
+# Cloud Shell's `terraform` is only a placeholder, so use a pinned binary in $HOME.
+TF_VERSION="1.9.8"
+TF_BIN="${HOME}/.local/bin/terraform-${TF_VERSION}"
+if [[ ! -x "${TF_BIN}" ]]; then
+  echo "==> Downloading Terraform ${TF_VERSION}"
+  mkdir -p "$(dirname "${TF_BIN}")"
+  TMP_ZIP="${HOME}/.local/bin/terraform-${TF_VERSION}.zip"
+  curl -fsSL -o "${TMP_ZIP}" \
+    "https://releases.hashicorp.com/terraform/${TF_VERSION}/terraform_${TF_VERSION}_linux_amd64.zip"
+  python3 -c 'import sys, zipfile; open(sys.argv[2], "wb").write(zipfile.ZipFile(sys.argv[1]).read("terraform"))' \
+    "${TMP_ZIP}" "${TF_BIN}"
+  chmod +x "${TF_BIN}"
+fi
+"${TF_BIN}" version | head -1
+
 cd "${TF_DIR}"
-terraform init -input=false -reconfigure -backend-config=backend.hcl
-terraform apply
+"${TF_BIN}" init -input=false -reconfigure -backend-config=backend.hcl
+"${TF_BIN}" apply
+
+SHARE_WITH="$("${TF_BIN}" output -raw share_sheet_with)"
+GH_VARS="$("${TF_BIN}" output -json github_variables \
+  | python3 -c 'import json,sys; [print(f"      {k} = {v}") for k,v in json.load(sys.stdin).items()]')"
 
 cat <<MSG
 
 ==> Done. Two manual steps:
- 1. Share the Google Sheet as *Viewer* with: $(terraform output -raw share_sheet_with)
+ 1. Share the Google Sheet as *Viewer* with: ${SHARE_WITH}
  2. In GitHub: Settings > Secrets and variables > Actions > Variables, add:
-$(terraform output -json github_variables | python3 -c 'import json,sys; [print(f"      {k} = {v}") for k,v in json.load(sys.stdin).items()]')
+${GH_VARS}
 Then run the "Deploy finpipe" workflow (Actions tab) to build and deploy the image.
 MSG
