@@ -89,12 +89,17 @@ def run(settings: Settings, fetch, cloud, *, only: list[str] | None = None,
     _write_issues(cloud, all_issues, snap_date, run_id)
     finished = datetime.now(timezone.utc)
     git_sha = os.environ.get("GIT_SHA", "")
-    cloud.append_runs([{
+    run_rows = [{
         "run_id": run_id, "started_at": started.isoformat(), "finished_at": finished.isoformat(),
         "snapshot_date": snap_date.isoformat(), "status": o.status, "source": o.source,
         "rows_extracted": o.rows_extracted, "rows_loaded": o.rows_loaded, "rows_rejected": o.rows_rejected,
         "warnings": o.warnings, "error": o.error or None, "git_sha": git_sha or None,
-    } for o in outcomes])
+    } for o in outcomes]
+    try:
+        cloud.append_runs(run_rows)
+    except Exception as exc:  # data is already loaded; report and fail the run
+        log("run_log_failed", severity="ERROR", run_id=run_id, error=f"{type(exc).__name__}: {exc}")
+        outcomes.append(SourceOutcome("ops.pipeline_runs", status="failed", error=str(exc)))
     log("run_finished", run_id=run_id, failed=[o.source for o in outcomes if o.status != "ok"])
     return outcomes
 

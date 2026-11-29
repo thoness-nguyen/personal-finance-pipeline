@@ -78,3 +78,14 @@ def test_too_many_rejects_fails_the_source():
     out = run(SETTINGS, fetch_with([GOOD] + bad), FakeCloud(), now=NOW)
     exp = next(o for o in out if o.source == "daily_expense")
     assert exp.status == "failed" and "rejected" in exp.error
+
+
+def test_run_log_failure_is_reported_not_raised():
+    class BrokenLog(FakeCloud):
+        def append_runs(self, rows):
+            raise RuntimeError("schema mismatch")
+
+    out = run(SETTINGS, fetch_with([GOOD]), BrokenLog(), now=NOW)
+    assert exit_code(out) == 1
+    assert out[-1].source == "ops.pipeline_runs" and "schema mismatch" in out[-1].error
+    assert all(o.status == "ok" for o in out[:-1])
