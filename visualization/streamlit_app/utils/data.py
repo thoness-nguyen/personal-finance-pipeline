@@ -15,7 +15,9 @@ import streamlit as st
 TABLES = {
     "rpt_kpi_month", "mart_envelope_status_mtd", "rpt_budget_vs_actual", "rpt_monthly_trend",
     "rpt_category_month", "mart_credit_monthly", "mart_loans_by_counterparty", "mart_sinking_funds",
-    "rpt_transactions",
+    "rpt_transactions", "mart_unusual_transactions",
+    # BigQuery ML outputs (may be missing if the nightly ML step failed)
+    "ml_spend_forecast_monthly", "mart_month_end_forecast",
 }
 DATE_COLUMNS = {"month_start", "txn_date", "next_due_date", "first_date", "last_date", "today"}
 
@@ -50,6 +52,14 @@ def table(name: str) -> pd.DataFrame:
     for col in DATE_COLUMNS & set(df.columns):
         df[col] = pd.to_datetime(df[col])
     return df
+
+
+def optional_table(name: str) -> pd.DataFrame:
+    """Like table(), but an empty frame if the table is missing (e.g. the ML step failed)."""
+    try:
+        return table(name)
+    except Exception:
+        return pd.DataFrame()
 
 
 @st.cache_data(ttl=600, show_spinner=False)

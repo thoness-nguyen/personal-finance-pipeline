@@ -41,7 +41,7 @@ def new_run_id(now: datetime | None = None) -> str:
 
 
 def run(settings: Settings, fetch, cloud, *, only: list[str] | None = None,
-        now: datetime | None = None, dbt=None, telegram=None) -> list[SourceOutcome]:
+        now: datetime | None = None, dbt=None, dbt_ml=None, telegram=None) -> list[SourceOutcome]:
     """fetch(sheet_id, ranges) -> {range: rows}; cloud: finpipe.load.Cloud or a fake.
     dbt: optional callable() -> (ok, output_tail), run after all sources loaded.
     telegram: optional object with send(text); digest/alerts after dbt, failures always."""
@@ -103,6 +103,17 @@ def run(settings: Settings, fetch, cloud, *, only: list[str] | None = None,
             log("dbt_done" if ok else "dbt_failed", severity="INFO" if ok else "ERROR", run_id=run_id, output=tail)
         outcomes.append(dbt_out)
 
+        # Forecasts and anomaly models (BigQuery ML). Separate, so a failure here leaves the
+        # core marts and the digest intact; it is still reported and fails the run.
+        if dbt_ml is not None and dbt_out.status == "ok":
+            ml_out = SourceOutcome("dbt_ml")
+            ok, tail = dbt_ml()
+            if not ok:
+                ml_out.status, ml_out.error = "failed", tail[-2000:]
+            log("dbt_ml_done" if ok else "dbt_ml_failed", severity="INFO" if ok else "ERROR", run_id=run_id,
+                output=tail)
+            outcomes.append(ml_out)
+
     if telegram is not None:
         outcomes.append(_notify(telegram, cloud, outcomes, run_id, snap_date, dbt_ran=dbt is not None))
     finished = datetime.now(timezone.utc)
@@ -145,7 +156,8 @@ def _notify(telegram, cloud, outcomes, run_id: str, snap_date: date, dbt_ran: bo
     try:
         if failed:
             telegram.send(alerts.failure_text(failed, run_id))
-        if dbt_ran and not failed:
+        core_ok = dbt_ran and all(o.status == "ok" for o in outcomes if o.source != "dbt_ml")
+        if core_ok:
             facts, sent = alerts.gather(cloud.query, snap_date)
             telegram.send(alerts.digest(facts))
             new = alerts.select_new(alerts.alerts(facts), sent)

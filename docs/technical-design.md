@@ -473,8 +473,8 @@ docker-compose.yml        local dev: finpipe, finbot, streamlit against dev_* da
 | **2. Platform** ✅ | Terraform, WIF, finpipe extract → contracts → GCS snapshots → BQ raw (`infra/README.md`) | Daily snapshot partitions land in BQ from Cloud Run |
 | **3. Models** ✅ | dbt-bigquery staging/core/marts run by the nightly job; CI runs every model and test on DuckDB with a synthetic fixture (`transformation/dbt/README.md`) | Budget vs actual matches a manual check for Oct + Nov 2026 |
 | **4. Control** ✅ | finbot (entry + commands, `finbot/README.md`), alerts engine in finpipe, digest after each nightly run, `infra/setup_telegram.sh` | 1 week of digests received; entry via Telegram works |
-| **5. Dashboards** ✅ code | `rpt_*` reporting tables (one per page); Streamlit dashboard on Cloud Run with Google sign-in (`visualization/streamlit_app`), tested headless in CI; optional Looker Studio guide `docs/looker-studio-v2.md` | Old report retired |
-| **6. Prediction** | BQML forecast + anomalies + advice rules | Forecast page live; monthly advice message |
+| **5. Dashboards** ✅ | `rpt_*` reporting tables (one per page); Streamlit dashboard on Cloud Run with Google sign-in (`visualization/streamlit_app`), tested headless in CI; optional Looker Studio guide `docs/looker-studio-v2.md` | Old report retired |
+| **6. Prediction** ✅ code | ARIMA_PLUS monthly and daily (VN holidays) forecasts, model month-end projection, daily anomalies, leave-one-out unusual entries; Telegram: digest projection, unusual-entry alerts, monthly advice; dashboard forecast band | Forecast page live; monthly advice message |
 | **7. Clean-up** | Remove MySQL/FastAPI/legacy workflows, README rewrite, ADRs | Repo reflects this design |
 
 Each phase becomes a milestone on the GitHub Project board; table rows map to issues.

@@ -52,3 +52,24 @@ def test_login_gate_asks_to_sign_in_when_configured(monkeypatch):
     at.run()
     assert [b.label for b in at.button] == ["Sign in with Google"]
     assert not at.metric
+
+
+def test_forecast_and_unusual_sections():
+    trends = AppTest.from_file(str(APP / "views" / "trends.py"), default_timeout=30).run()
+    assert any("Next month: about 12.5M" in c.value for c in trends.caption)
+    month = AppTest.from_file(str(APP / "views" / "this_month.py"), default_timeout=30).run()
+    assert any("12.9M" in i.value and "12.7M" in i.value for i in month.info)
+    tx = AppTest.from_file(str(APP / "views" / "transactions.py"), default_timeout=30).run()
+    assert any("Unusual entries (1)" in e.label for e in tx.expander)
+
+
+def test_pages_work_without_ml_tables(monkeypatch, tmp_path):
+    import shutil
+
+    for f in (APP / "tests" / "fixtures").glob("*.json"):
+        if not f.name.startswith(("ml_", "mart_month_end", "mart_unusual")):
+            shutil.copy(f, tmp_path / f.name)
+    monkeypatch.setenv("FINDASH_FIXTURES", str(tmp_path))
+    for page in ("this_month", "trends", "transactions"):
+        at = AppTest.from_file(str(APP / "views" / f"{page}.py"), default_timeout=30).run()
+        assert not at.exception, (page, at.exception)

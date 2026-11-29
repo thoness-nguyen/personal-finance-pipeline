@@ -1,7 +1,7 @@
 import streamlit as st
 
 from utils.charts import envelope_bars
-from utils.data import table
+from utils.data import optional_table, table
 from utils.fmt import STATUS_LABEL, money, pct
 
 kpi = table("rpt_kpi_month")
@@ -26,6 +26,14 @@ c[2].metric("Projected month-end", money(k["projected_spend"]),
             help="Day-to-day categories projected at today's pace; rent, family and fees as the larger of spent and budgeted")
 c[3].metric("Saved", pct(k["savings_rate"]), delta=money(k["income"] - k["spend"]) + " so far", delta_color="off")
 c[4].metric("Extra (unplanned)", pct(k["extra_share"]), delta="target under 15%", delta_color="off")
+
+me = optional_table("mart_month_end_forecast")
+if not me.empty and me.iloc[0]["projected_spend_model"]:
+    m = me.iloc[0]
+    st.info(f"🔮 Model projection for month-end: **{money(m['projected_spend_model'])}** "
+            f"(likely {money(m['projected_low'])}–{money(m['projected_high'])}). "
+            f"It forecasts the remaining days from your daily pattern, weekdays and holidays; "
+            f"the simple pace projection above says {money(m['projected_spend_linear'])}.")
 
 used = float(k["budget_used_pct"] or 0)
 st.progress(min(used, 1.0), text=f"Envelope budget used: {pct(used)} · "
