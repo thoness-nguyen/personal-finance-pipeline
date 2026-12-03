@@ -132,3 +132,51 @@ test("helpers", () => {
   assert.equal(money(13_000_000), "13M");
   assert.equal(stamp(NOW), "2026-11-29 22:00:00");
 });
+
+test("a re-delivered update (Telegram retry) is saved and answered once", async () => {
+  const t = setup();
+  const update = { update_id: 900, message: { text: "40k cafe", chat: { id: OWNER }, from: { id: OWNER } } };
+  await Promise.all([t.bot.handle(update), t.bot.handle(update), t.bot.handle(update)]);
+  assert.equal(t.sheet.size, 1);
+  assert.equal(t.sent.length, 1);
+});
+
+test("entries arriving together get separate rows", async () => {
+  // A store like the real one: find the next empty row, then write it after a network pause.
+  const sheet = new Map<number, Cell[]>();
+  let ids = 0;
+  const bot = new Bot({
+    ownerId: OWNER, now: () => NOW, random: () => `R${ids++}`,
+    store: {
+      appendRow: async (v) => {
+        const row = 500 + sheet.size;
+        await new Promise((r) => setTimeout(r, 5));
+        if (sheet.has(row)) throw new Error("row taken");
+        sheet.set(row, v);
+        return row;
+      },
+      rowTxnId: async () => "", clearRow: async () => {}, setCell: async () => {},
+      rowsOn: async () => [], categories: async () => ({}),
+    },
+    warehouse: { query: async () => [] }, jobs: { runPipeline: async () => {} },
+    chat: { send: async () => {}, edit: async () => {}, answer: async () => {} },
+  });
+  const m = (id: number, text: string) => bot.handle({ update_id: id, message: { text, chat: { id: OWNER }, from: { id: OWNER } } });
+  await Promise.all([m(1, "108k an trua"), m(2, "40k cf")]);
+  assert.deepEqual([...sheet.values()].map((r) => r[6]).sort(), [108000, 40000].sort());
+});
+
+test("a failed save tells the user instead of staying silent", async () => {
+  const t = setup();
+  const sent: string[] = [];
+  const bot = new Bot({
+    ownerId: OWNER, now: () => NOW,
+    store: { appendRow: async () => { throw new Error("sheets down"); }, rowTxnId: async () => "",
+      clearRow: async () => {}, setCell: async () => {}, rowsOn: async () => [], categories: async () => ({}) },
+    warehouse: { query: async () => [] }, jobs: { runPipeline: async () => {} },
+    chat: { send: async (_c, text) => { sent.push(text); }, edit: async () => {}, answer: async () => {} },
+  });
+  await assert.rejects(bot.handle({ update_id: 5, message: { text: "35k cf", chat: { id: OWNER }, from: { id: OWNER } } }));
+  assert.match(sent[0], /^❌ Not saved: 35k Food & Drinks › Coffee\/Drinks/);
+  void t;
+});

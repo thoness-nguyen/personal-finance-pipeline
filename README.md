@@ -80,7 +80,7 @@ flowchart LR
 |---|---|
 | `finpipe` (Python) | 42 tests: contracts, snapshots, runner with fake cloud, alerts, schema parity with Terraform |
 | `transformation/dbt` | All models and data tests on DuckDB + 15 known-value checks |
-| `finbot` (TypeScript) | 15 tests: parser and every conversation flow with fake Sheets/BigQuery/Telegram |
+| `finbot` (TypeScript) | 18 tests: parser and every conversation flow with fake Sheets/BigQuery/Telegram |
 | `visualization/streamlit_app` | 17 tests: every page rendered headless, numbers, sign-in gate, missing-ML resilience |
 | `apps_script` | Parity: the in-sheet converter matches the Python reference |
 | Infra | `terraform fmt` + `validate`, all images built |
