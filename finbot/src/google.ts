@@ -42,6 +42,10 @@ export class SheetStore implements Store {
     if (k) throw new Error(`row ${row} already has TXN_ID ${k}; not overwriting`);
     await call(`${SHEETS}/${this.sheetId}/values/${this.range(`A${row}:O${row}`)}?valueInputOption=USER_ENTERED`,
       "PUT", { values: [values] });
+    // Read back: if anything else wrote this row at the same moment, fail loudly instead of
+    // reporting a save that was overwritten.
+    const written = await this.rowTxnId(row);
+    if (written !== String(values[10])) throw new Error(`row ${row} now has TXN_ID ${written}, expected ${values[10]}`);
     return row;
   }
 

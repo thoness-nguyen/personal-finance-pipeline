@@ -45,6 +45,8 @@ interface Pending {
 
 export class Bot {
   private pending = new Map<string, Pending>();
+  private seen = new Set<number>(); // update_ids already taken (Telegram re-delivers slow ones)
+  private queue: Promise<void> = Promise.resolve();
   private catalog: Category = CATEGORIES;
   private now: () => Date;
   private random: () => string;
@@ -66,8 +68,25 @@ export class Bot {
     }
   }
 
-  /** Handle one Telegram update. Messages from anyone but the owner are ignored. */
-  async handle(update: any): Promise<void> {
+  /**
+   * Handle one Telegram update. Messages from anyone but the owner are ignored.
+   * Updates run one at a time: two saves in parallel would both pick the same "next empty
+   * row" and overwrite each other. A re-delivered update_id is dropped, so a slow reply that
+   * makes Telegram retry does not save or answer twice.
+   */
+  handle(update: any): Promise<void> {
+    const id = update?.update_id;
+    if (typeof id === "number") {
+      if (this.seen.has(id)) return Promise.resolve();
+      this.seen.add(id);
+      if (this.seen.size > 1000) this.seen.delete(this.seen.values().next().value!);
+    }
+    const run = this.queue.then(() => this.process(update));
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+
+  private async process(update: any): Promise<void> {
     const msg = update.message;
     const cb = update.callback_query;
     const fromId = msg?.from?.id ?? cb?.from?.id;
@@ -159,7 +178,13 @@ export class Bot {
     const note = /^[=+\-@]/.test(d.note) ? `'${d.note}` : d.note;
     const row: Cell[] = [d.date, account, type, spending, category, sub, d.amount, d.payment, note,
       d.regret, txnId, "", "", "telegram", stamp(this.now())];
-    const sheetRow = await this.d.store.appendRow(row);
+    let sheetRow: number;
+    try {
+      sheetRow = await this.d.store.appendRow(row);
+    } catch (err) {
+      await this.d.chat.send(chatId, `❌ Not saved: ${money(d.amount)} ${category} › ${sub}. Please send it again.`);
+      throw err;
+    }
 
     const [, m, day] = d.date.split("-");
     let text = `✅ ${money(d.amount)} · ${category} › ${sub} · ${spending || "income"} · ${day}/${m}` +
