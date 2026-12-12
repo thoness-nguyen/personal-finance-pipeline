@@ -23,6 +23,14 @@ export function nextEmptyRow(columnA: unknown[][]): number {
   });
   return last + 1;
 }
+/** First row from `start` whose A:I cells are all blank (`block` = values.get of A{start}:I{start+n}). */
+export function firstFreeRow(start: number, block: unknown[][]): number {
+  for (let i = 0; i < 20; i++) {
+    const r = block[i] ?? [];
+    if (r.every((v) => String(v ?? "").trim() === "")) return start + i;
+  }
+  throw new Error(`no free row between ${start} and ${start + 19}`);
+}
 const SHEETS_EPOCH_MS = Date.UTC(1899, 11, 30);
 
 export class SheetStore implements Store {
@@ -37,9 +45,12 @@ export class SheetStore implements Store {
   // and columns. We find the last dated row ourselves and write A:O of the next row.
   async appendRow(values: Cell[]): Promise<number> {
     const col = await call(`${SHEETS}/${this.sheetId}/values/${this.range("A:A")}`);
-    const row = nextEmptyRow(col.values ?? []);
-    const k = await this.rowTxnId(row);
-    if (k) throw new Error(`row ${row} already has TXN_ID ${k}; not overwriting`);
+    const start = nextEmptyRow(col.values ?? []);
+    // Skip rows someone is filling in (amount/category typed, date not yet). A row whose only
+    // content is a leftover TXN_ID/timestamp (Apps Script stamps a row as soon as you type
+    // in it, and keeps the stamp if you delete what you typed) is free to use.
+    const block = await call(`${SHEETS}/${this.sheetId}/values/${this.range(`A${start}:I${start + 19}`)}`);
+    const row = firstFreeRow(start, block.values ?? []);
     await call(`${SHEETS}/${this.sheetId}/values/${this.range(`A${row}:O${row}`)}?valueInputOption=USER_ENTERED`,
       "PUT", { values: [values] });
     // Read back: if anything else wrote this row at the same moment, fail loudly instead of
