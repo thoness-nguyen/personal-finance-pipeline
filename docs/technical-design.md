@@ -125,7 +125,7 @@ Existing columns A–J keep their positions; new columns are appended so nothing
 | K | TXN_ID | text | Apps Script, `T` + yyyyMMdd + 6-char random; never edited |
 | L | TO_ACCOUNT | enum | required for transfer_out; pipeline generates the mirrored `transfer_in` |
 | M | COUNTERPARTY | text | required for loan_* types |
-| N | ENTRY_SOURCE | enum | sheet / telegram / migration |
+| N | ENTRY_SOURCE | enum | sheet / telegram / migration / auto |
 | O | UPDATED_AT | timestamp | Apps Script onEdit |
 
 `transfer_in` is no longer entered manually; one `transfer_out` row with `TO_ACCOUNT` produces both legs in dbt.
@@ -182,6 +182,7 @@ Initial values (from owner answers and spending history; base salary ≈ 38M fro
 - `onEdit`: stamp `TXN_ID` if empty, set `UPDATED_AT`, set `ENTRY_SOURCE=sheet`.
 - **Dependent dropdown without helper tab**: on CATEGORY edit, set data validation of SUB_CATEGORY in that row to the MASTERLIST subset. Replaces the 25k-row `DEPENDENT-DROPDOWN` tab.
 - `setupV13()` (Finance menu): idempotent one-off setup: headers, `TXN_ID` backfill (`T` + date + row), account dropdowns with the investment account, `refund` type, `Sinking_Funds` and `Settings` tabs.
+- `logSubscriptions()` (monthly trigger, installed by `setupSubscriptions()`): logs the active rows of the `Subscriptions` tab as credit purchases dated the 1st; skips those already logged that month.
 - `migrateVer11()` (Finance menu): builds `Daily_Expense_Ver1.1_std` (§10) inside the sheet, so no personal data passes through other systems.
 
 ### 5.4 Telegram bot — `finbot` (Node/TS, Cloud Run service, webhook)

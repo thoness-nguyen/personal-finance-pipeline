@@ -8,6 +8,7 @@ function onOpen() {
     .createMenu('Finance')
     .addItem('1. Set up layout v1.3', 'setupV13')
     .addItem('2. Convert Ver1.1 to new layout', 'migrateVer11')
+    .addItem('Set up monthly subscriptions', 'setupSubscriptions')
     .addItem('Refresh subcategory dropdowns', 'applySubcategoryDropdowns')
     .addToUi();
 }

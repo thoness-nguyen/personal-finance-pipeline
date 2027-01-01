@@ -82,7 +82,7 @@ flowchart LR
 | `transformation/dbt` | All models and data tests on DuckDB + 15 known-value checks |
 | `finbot` (TypeScript) | 19 tests: parser and every conversation flow with fake Sheets/BigQuery/Telegram |
 | `visualization/streamlit_app` | 17 tests: every page rendered headless, numbers, sign-in gate, missing-ML resilience |
-| `apps_script` | Parity: the in-sheet converter matches the Python reference |
+| `apps_script` | Parity: the in-sheet converter matches the Python reference; monthly subscription logging on a fake sheet |
 | Infra | `terraform fmt` + `validate`, all images built |
 
 ## Repository layout
