@@ -18,7 +18,8 @@ models:
       - name: account
         tests:
           - accepted_values:
-              values: ["savings (SC Bank)", "expense (ACB)", "credit (SC Credit)", "investment (Funds & Stocks)"]
+              values: ["savings (SC Bank)", "expense (ACB)", "credit (SC Credit)", "investment (Funds & Stocks)",
+                       "education (Sacombank)"]
     tests:
       - unique_combination:
           columns: [source_tab, sheet_row]

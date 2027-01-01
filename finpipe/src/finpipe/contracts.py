@@ -12,10 +12,10 @@ import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 
-from finpipe.layout import ACC_CREDIT, ACC_EXPENSE, ACC_INVEST, ACC_SAVINGS, SPEND_TYPES, TRANSACTION_TYPES
+from finpipe.layout import ACC_CREDIT, ACC_EDUCATION, ACC_EXPENSE, ACC_INVEST, ACC_SAVINGS, SPEND_TYPES, TRANSACTION_TYPES
 
 SHEETS_EPOCH = datetime(1899, 12, 30)
-ACCOUNTS = {ACC_SAVINGS, ACC_EXPENSE, ACC_CREDIT, ACC_INVEST}
+ACCOUNTS = {ACC_SAVINGS, ACC_EXPENSE, ACC_CREDIT, ACC_INVEST, ACC_EDUCATION}
 SPENDING_TYPES = {"fixed", "extra"}
 PAYMENT_TYPES = {"cash", "bank_transfer", "credit_card", "momo"}
 LOAN_TYPES = {"loan_given", "loan_received", "loan_repayment_in", "loan_repayment_out"}

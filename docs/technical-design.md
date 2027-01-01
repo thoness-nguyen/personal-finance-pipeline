@@ -175,6 +175,7 @@ Initial values (from owner answers and spending history; base salary ≈ 38M fro
 - **Sinking_Funds:** `Education – Degree`: 4 payments × 720 USD, one every 2.5 months → 2,880 USD, contribution 288 USD/month (≈ 7.5M VND at 26,000 VND/USD; FX_RATE editable).
 - **Settings:** `bonus_rule_pct = 50` (≥50% of any income above base salary goes to savings), `alert_pct = 80,100`, `digest_time = 21:30`.
 - **Investment account** `investment (Funds & Stocks)` is added to Accounts. Money moved there is a `transfer_out` with `TO_ACCOUNT = investment`, so it counts as **saving, not spending**. Fund/stock purchases inside it are not tracked (contributions only; market value out of scope for v2).
+- **Education account** `education (Sacombank)` holds tuition money set aside. Moving money in or out is a `transfer_out`, which counts against no envelope; the tuition itself counts as Education spending when it is paid, so it is never counted twice.
 - **Start-of-month transfer** (SC savings → ACB) is entered as one `transfer_out` row with `TO_ACCOUNT = expense (ACB)`. The bot sends a reminder on the 1st.
 
 ### 5.3 Apps Script (`apps_script/`, versioned in repo)

@@ -78,7 +78,7 @@ flowchart LR
 
 | Part | What runs in CI |
 |---|---|
-| `finpipe` (Python) | 42 tests: contracts, snapshots, runner with fake cloud, alerts, schema parity with Terraform |
+| `finpipe` (Python) | 43 tests: contracts, snapshots, runner with fake cloud, alerts, schema parity with Terraform |
 | `transformation/dbt` | All models and data tests on DuckDB + 15 known-value checks |
 | `finbot` (TypeScript) | 19 tests: parser and every conversation flow with fake Sheets/BigQuery/Telegram |
 | `visualization/streamlit_app` | 17 tests: every page rendered headless, numbers, sign-in gate, missing-ML resilience |

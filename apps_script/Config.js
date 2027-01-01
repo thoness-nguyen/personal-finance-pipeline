@@ -19,5 +19,6 @@ var CONFIG = {
   },
   NEW_HEADERS: ['TXN_ID', 'TO_ACCOUNT', 'COUNTERPARTY', 'ENTRY_SOURCE', 'UPDATED_AT'],
 
-  ACCOUNTS: ['savings (SC Bank)', 'expense (ACB)', 'credit (SC Credit)', 'investment (Funds & Stocks)']
+  ACCOUNTS: ['savings (SC Bank)', 'expense (ACB)', 'credit (SC Credit)', 'investment (Funds & Stocks)',
+    'education (Sacombank)']
 };
