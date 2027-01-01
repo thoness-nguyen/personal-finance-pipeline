@@ -33,7 +33,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - run: node --test apps_script/test/parity.test.mjs
+      - run: node --test apps_script/test/parity.test.mjs apps_script/test/subscriptions.test.mjs
 
   finbot:
     name: finbot tests

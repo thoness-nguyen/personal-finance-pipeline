@@ -9,6 +9,7 @@ var CONFIG = {
   TAB_MASTER: 'MASTERLIST',
   TAB_SINKING: 'Sinking_Funds',
   TAB_SETTINGS: 'Settings',
+  TAB_SUBSCRIPTIONS: 'Subscriptions',
 
   // 1-based column numbers in the expense tab.
   COL: {
