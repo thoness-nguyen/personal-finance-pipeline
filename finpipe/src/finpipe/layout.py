@@ -10,6 +10,7 @@ ACC_SAVINGS = "savings (SC Bank)"
 ACC_EXPENSE = "expense (ACB)"
 ACC_CREDIT = "credit (SC Credit)"
 ACC_INVEST = "investment (Funds & Stocks)"
+ACC_EDUCATION = "education (Sacombank)"  # tuition money set aside
 
 # Transaction types that count toward category spend, and the ones that need
 # SPENDING_TYPE (fixed/extra). `refund` reduces spend in its category.

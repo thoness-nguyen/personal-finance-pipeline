@@ -88,3 +88,15 @@ def test_migrated_tab_with_text_dates():
     r = row(DATE="2023-10-01", TXN_ID="M2023100100002") + [True, "Ver1.1 row 2"]
     res = apply(CONTRACTS["expense_migrated"], [h, r], {"category_pairs": PAIRS})
     assert res.rows[0]["date"] == date(2023, 10, 1) and res.rows[0]["needs_review"] is True
+
+
+def test_education_account_accepts_transfers_both_ways():
+    res = run(
+        row(TRANSACTION_TYPE="transfer_out", SPENDING_TYPE="", ACCOUNT="savings (SC Bank)",
+            TO_ACCOUNT="education (Sacombank)", CATEGORY="Savings & Investing",
+            SUB_CATEGORY="Monthly Transfer", TXN_ID="A"),
+        row(TRANSACTION_TYPE="transfer_out", SPENDING_TYPE="", ACCOUNT="education (Sacombank)",
+            TO_ACCOUNT="savings (SC Bank)", CATEGORY="Savings & Investing",
+            SUB_CATEGORY="Monthly Transfer", TXN_ID="B"),
+    )
+    assert res.issues == [] and len(res.rows) == 2
